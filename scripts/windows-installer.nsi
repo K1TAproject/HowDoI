@@ -28,6 +28,9 @@ VIAddVersionKey "FileDescription" "HowDoI Windows 安装程序"
 VIAddVersionKey "FileVersion" "${FULL_VERSION}"
 VIAddVersionKey "ProductVersion" "${FULL_VERSION}"
 VIAddVersionKey "LegalCopyright" "K1TAproject"
+!ifndef ICON_NAME
+!define ICON_NAME "howdoi-icon.ico"
+!endif
 !define MUI_ICON "${PROJECT_ROOT}\windows\runner\resources\app_icon.ico"
 !define MUI_UNICON "${PROJECT_ROOT}\windows\runner\resources\app_icon.ico"
 !define MUI_ABORTWARNING
@@ -95,10 +98,11 @@ Section "HowDoI 程序及开始菜单快捷方式（必需）" SEC_APP
   SetOutPath "$INSTDIR"
   File /r "${RELEASE_DIR}\*.*"
   IfErrors install_failed
+  File /oname=${ICON_NAME} "${PROJECT_ROOT}\windows\runner\resources\app_icon.ico"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateDirectory "$MenuFolder"
   CreateDirectory "$DesktopFolder"
-  CreateShortcut "$MenuFolder\HowDoI.lnk" "$INSTDIR\howdoi.exe"
+  CreateShortcut "$MenuFolder\HowDoI.lnk" "$INSTDIR\howdoi.exe" "" "$INSTDIR\${ICON_NAME}" 0
   WriteRegStr HKCU "${INSTALL_KEY}" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "HowDoI"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${FULL_VERSION}"
@@ -119,17 +123,22 @@ SectionEnd
 
 Section "创建桌面快捷方式" SEC_DESKTOP
   ClearErrors
-  CreateShortcut "$DesktopFolder\HowDoI.lnk" "$INSTDIR\howdoi.exe"
+  CreateShortcut "$DesktopFolder\HowDoI.lnk" "$INSTDIR\howdoi.exe" "" "$INSTDIR\${ICON_NAME}" 0
   ${If} ${Errors}
     SetErrorLevel 1
     Abort "桌面快捷方式写入失败"
   ${EndIf}
 SectionEnd
 
+Function .onInstSuccess
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+FunctionEnd
+
 Section "Uninstall"
   Call un.CheckClosed
   ; Generated exact file list: never recursively delete a user-selected directory.
   !include "${UNINSTALL_FILES}"
+  Delete "$INSTDIR\${ICON_NAME}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$MenuFolder\HowDoI.lnk"

@@ -822,6 +822,40 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
               if (mounted) notice(context, e);
             }
           }),
+          for (final entry in [
+            (Icons.route_outlined, '每日行程'),
+            (Icons.view_agenda_outlined, '旅行总览'),
+            (Icons.task_alt, '预备工作'),
+          ].indexed)
+            ListTile(
+              leading: Icon(entry.$2.$1),
+              title: Text(entry.$2.$2),
+              selected:
+                  (overview
+                      ? 1
+                      : preparing
+                      ? 2
+                      : 0) ==
+                  entry.$1,
+              onTap: () => selectSection(entry.$1),
+            ),
+          if (MediaQuery.sizeOf(context).width >= 800)
+            for (final value in store.visibleDays(trip.id))
+              _NavigationCard(
+                title: dayTitle(trip, value),
+                subtitle: daySubtitle(trip, value),
+                selected: !overview && !preparing && day == value,
+                onTap: () => selectDay(value),
+                menu: PopupMenuButton<String>(
+                  tooltip: '日期操作：第 $value 天',
+                  onSelected: (v) => dayAction(trip, value, v),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'move', child: Text('调整日期')),
+                    PopupMenuItem(value: 'clear', child: Text('清空当天行程')),
+                    PopupMenuItem(value: 'delete', child: Text('删除日期')),
+                  ],
+                ),
+              ),
         ],
       ],
     );
@@ -961,12 +995,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ),
           Container(
             key: ValueKey('card:${node.id}'),
+            margin: const EdgeInsets.symmetric(vertical: 4),
             decoration: BoxDecoration(
-              border: Border.symmetric(
-                horizontal: BorderSide(
-                  color: Theme.of(context).colorScheme.outlineVariant,
-                  width: .5,
-                ),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
             child: Stack(
@@ -1145,6 +1179,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (MediaQuery.sizeOf(context).width < 800) dateStrip(trip),
         if (store.items(trip.id).any((r) => r.data['day'] == 0))
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -1181,7 +1216,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             ],
           ),
         ),
-        dateStrip(trip),
+
         Expanded(
           child: ReorderableListView.builder(
             buildDefaultDragHandles: false,
@@ -1415,10 +1450,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                                       style: const TextStyle(fontSize: 12),
                                     ),
                                   ),
-                                  const Text(
-                                    '离线可用 · 编辑后保存',
-                                    style: TextStyle(fontSize: 12),
-                                  ),
                                 ],
                               ),
                             ),
@@ -1442,7 +1473,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               Expanded(
                                 child: Column(
                                   children: [
-                                    if (sidebar && trip != null) sections(),
                                     Expanded(
                                       child: trip == null
                                           ? Center(
@@ -1641,12 +1671,14 @@ class _NavigationCardState extends State<_NavigationCard> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Material(
-        color: widget.selected ? colors.primaryContainer : Colors.transparent,
+        color: widget.selected
+            ? colors.primaryContainer
+            : colors.surfaceContainerLow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: focused ? colors.primary : Colors.transparent,
-            width: 2,
+            color: focused ? colors.primary : colors.outlineVariant,
+            width: focused ? 2 : 1,
           ),
         ),
         clipBehavior: Clip.antiAlias,

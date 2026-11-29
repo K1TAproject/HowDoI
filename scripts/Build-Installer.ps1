@@ -7,6 +7,7 @@ $match = [regex]::Match((Get-Content pubspec.yaml -Raw), '(?m)^version:\s*((\d+\
 if (!$match.Success) { throw 'pubspec.yaml 需要版本号与构建号' }
 $fullVersion = $match.Groups[1].Value
 $version = $match.Groups[2].Value
+$iconHash = (Get-FileHash windows/runner/resources/app_icon.ico -Algorithm SHA256).Hash.Substring(0,16).ToLowerInvariant()
 $numericVersion = "$version.$($match.Groups[3].Value)"
 $compiler = Join-Path $projectRoot '.tools/nsis/makensis.exe'
 if (!(Test-Path -LiteralPath $compiler)) { throw '请将 NSIS 3.11 解压到 .tools/nsis（需包含 makensis.exe 和 Include 等目录）。' }
@@ -30,7 +31,7 @@ $lines += @(Get-ChildItem -LiteralPath $releaseDir -Directory -Recurse | Sort-Ob
   'RMDir "$INSTDIR\' + $relative + '"'
 })
 $lines | Set-Content -LiteralPath $manifest -Encoding utf8
-& $compiler /V3 /INPUTCHARSET UTF8 "/DPROJECT_ROOT=$projectRoot" "/DRELEASE_DIR=$releaseDir" "/DUNINSTALL_FILES=$manifest" "/DVERSION=$version" "/DFULL_VERSION=$fullVersion" "/DNUMERIC_VERSION=$numericVersion" "$PSScriptRoot/windows-installer.nsi"
+& $compiler /V3 /INPUTCHARSET UTF8 "/DPROJECT_ROOT=$projectRoot" "/DRELEASE_DIR=$releaseDir" "/DUNINSTALL_FILES=$manifest" "/DICON_NAME=howdoi-icon-$iconHash.ico" "/DVERSION=$version" "/DFULL_VERSION=$fullVersion" "/DNUMERIC_VERSION=$numericVersion" "$PSScriptRoot/windows-installer.nsi"
 if ($LASTEXITCODE -ne 0) { throw '安装包编译失败' }
 $package = "dist/HowDoI-$version-windows-x64-setup.exe"
 $hash = (Get-FileHash -LiteralPath $package -Algorithm SHA256).Hash.ToLowerInvariant()

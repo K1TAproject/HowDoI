@@ -81,7 +81,10 @@ ThemeData appTheme([Brightness brightness = Brightness.dark]) {
       color: scheme.surfaceContainerLow,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: scheme.surface,

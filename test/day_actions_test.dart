@@ -169,7 +169,7 @@ void main() {
         'start': '2026-12-31',
       }, id: trip.id);
       expect(dayTitle(trip, 2), '1月1日 · 周五');
-      expect(daySubtitle(trip, 2), '第 2 天 · 2027年');
+      expect(daySubtitle(trip, 2), '第 2 天');
     },
   );
 }

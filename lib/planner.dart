@@ -65,7 +65,7 @@ String dayTitle(Record trip, int day) {
 
 String daySubtitle(Record trip, int day) {
   final date = parseDate(dayDate(trip.data, day));
-  return date == null ? '' : '第 $day 天 · ${date.year}年';
+  return date == null ? '' : '第 $day 天';
 }
 
 String durationText(String value) {

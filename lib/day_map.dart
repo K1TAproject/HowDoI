@@ -281,7 +281,7 @@ class _DayMapState extends State<DayMap> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text('地图加载失败或超时，文字路书仍可使用。'),
+                        const Text('地图加载失败'),
                         TextButton(
                           onPressed: () => setState(() {
                             failed = false;
