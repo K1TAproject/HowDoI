@@ -1,4 +1,4 @@
-﻿param([switch]$SkipBuild)
+﻿param([switch]$SkipBuild, [switch]$NoPub)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location $projectRoot
@@ -11,7 +11,7 @@ $numericVersion = "$version.$($match.Groups[3].Value)"
 $compiler = Join-Path $projectRoot '.tools/nsis/makensis.exe'
 if (!(Test-Path -LiteralPath $compiler)) { throw '请将 NSIS 3.11 解压到 .tools/nsis（需包含 makensis.exe 和 Include 等目录）。' }
 if (!$SkipBuild) {
-  & "$PSScriptRoot/Build-Windows.ps1"
+  & "$PSScriptRoot/Build-Windows.ps1" -NoPub:$NoPub
   if ($LASTEXITCODE -ne 0) { throw 'Windows 构建失败' }
 }
 $releaseDir = Join-Path $projectRoot 'build/windows/x64/runner/Release'

@@ -102,6 +102,9 @@ void main() {
         store.addDay(trip);
         await t.pumpWidget(HowDoI(store: store, sync: sync));
         await t.pumpAndSettle();
+      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+      await t.tap(find.text('每日行程'));
+      await t.pumpAndSettle();
         if (width < 800) {
           await t.tap(find.byIcon(Icons.menu));
           await t.pumpAndSettle();
@@ -110,7 +113,13 @@ void main() {
         final add = find.widgetWithText(OutlinedButton, '添加日期');
         expect(t.getRect(add).top - t.getRect(create).bottom, closeTo(12, 0.1));
         expect(t.getSize(create), t.getSize(add));
+        if (width < 800) {
+          Navigator.of(t.element(find.byType(Drawer))).pop();
+          await t.pumpAndSettle();
+        }
         Future<void> remove(int day) async {
+          await t.ensureVisible(find.byTooltip('日期操作：第 $day 天'));
+          await t.pumpAndSettle();
           await t.tap(find.byTooltip('日期操作：第 $day 天'));
           await t.pumpAndSettle();
           await t.tap(find.text('删除日期'));
@@ -123,19 +132,10 @@ void main() {
         expect(find.byType(SnackBar), findsOneWidget);
         expect(find.text('已删除 第 2 天'), findsOneWidget);
         expect(find.text('已删除 第 3 天'), findsNothing);
-        // Close drawer before clicking the snackbar on the scaffold behind it.
-        if (width < 800) {
-          Navigator.of(t.element(find.byType(Drawer))).pop();
-          await t.pumpAndSettle();
-        }
         await t.tap(find.text('撤销'));
         await t.pumpAndSettle();
         expect(store.visibleDays(trip.id), [1, 2]);
         expect(find.byType(SnackBar), findsNothing);
-        if (width < 800) {
-          await t.tap(find.byIcon(Icons.menu));
-          await t.pumpAndSettle();
-        }
         await remove(2);
         final generation = store.generation;
         await t.pump(const Duration(seconds: 6));
@@ -168,6 +168,9 @@ void main() {
         'costs': [cost('EUR', '100')],
       });
       await t.pumpWidget(HowDoI(store: store, sync: sync));
+      await t.pumpAndSettle();
+      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+      await t.tap(find.text('每日行程'));
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('旅行操作：北欧旅行'));
       await t.pumpAndSettle();

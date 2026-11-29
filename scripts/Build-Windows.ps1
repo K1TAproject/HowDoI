@@ -1,10 +1,13 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param([switch]$NoPub)
+$ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location $projectRoot
 & "$PSScriptRoot/Write-ReleaseNotes.ps1" -CheckOnly
 $version = ([regex]::Match((Get-Content pubspec.yaml -Raw), '(?m)^version:\s*(\d+\.\d+\.\d+)')).Groups[1].Value
 if (!$version) { throw 'pubspec.yaml 缺少版本号' }
-& "$PSScriptRoot/Flutter.ps1" build windows --release
+$buildArgs = @('build', 'windows', '--release')
+if ($NoPub) { $buildArgs += '--no-pub' }
+& "$PSScriptRoot/Flutter.ps1" @buildArgs
 if ($LASTEXITCODE -ne 0) { throw 'Windows 构建失败' }
 New-Item -ItemType Directory -Path dist -Force | Out-Null
 $releaseDir = Join-Path $projectRoot 'build/windows/x64/runner/Release'

@@ -63,6 +63,8 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
+        await t.tap(find.text('每日行程'));
+        await t.pumpAndSettle();
         expect(find.text('查看当天地图'), findsNothing);
         expect(find.text('当天地点'), findsNothing);
         expect(find.byType(PlaceLinks), findsOneWidget);

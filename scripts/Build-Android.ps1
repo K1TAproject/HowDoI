@@ -1,3 +1,4 @@
+param([switch]$NoPub)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location $projectRoot
@@ -22,7 +23,9 @@ if (!(Test-Path -LiteralPath $keyFile) -and !(Test-Path -LiteralPath $configFile
   } finally { Remove-Item Env:\HOWDOI_KEY_PASSWORD }
 }
 if (!(Test-Path -LiteralPath $keyFile) -or !(Test-Path -LiteralPath $configFile)) { throw '签名文件不完整。请恢复原签名备份，不要重新生成密钥。' }
-& "$PSScriptRoot/Flutter.ps1" build apk --release --target-platform android-arm64
+$buildArgs = @('build', 'apk', '--release', '--target-platform', 'android-arm64')
+if ($NoPub) { $buildArgs += '--no-pub' }
+& "$PSScriptRoot/Flutter.ps1" @buildArgs
 if ($LASTEXITCODE -ne 0) { throw 'Android 构建失败' }
 New-Item -ItemType Directory -Path dist -Force | Out-Null
 Copy-Item -LiteralPath build/app/outputs/flutter-apk/app-release.apk -Destination "dist/HowDoI-$version-android-arm64.apk" -Force

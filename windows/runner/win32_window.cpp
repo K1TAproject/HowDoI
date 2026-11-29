@@ -264,14 +264,18 @@ void Win32Window::OnDestroy() {
   // No-op; provided for subclasses.
 }
 
+void Win32Window::SetDarkTheme(bool dark) {
+  dark_theme_ = dark;
+  UpdateTheme(window_handle_);
+}
+
 void Win32Window::UpdateTheme(HWND const window) {
-  // Match the application's fixed dark theme, including on light Windows desktops.
-  BOOL enable_dark_mode = TRUE;
+  BOOL enable_dark_mode = dark_theme_ ? TRUE : FALSE;
   DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE,
                        &enable_dark_mode, sizeof(enable_dark_mode));
     // Keep the native frame (including Snap and DPI handling), only change colors.
-    const COLORREF caption = RGB(21, 25, 31);
-    const COLORREF text = RGB(226, 231, 239);
+    const COLORREF caption = dark_theme_ ? RGB(27, 33, 30) : RGB(250, 251, 247);
+    const COLORREF text = dark_theme_ ? RGB(237, 243, 235) : RGB(36, 48, 39);
     const COLORREF border = 0xFFFFFFFE;  // DWMWA_COLOR_NONE on Windows 11.
     DwmSetWindowAttribute(window, 35, &caption, sizeof(caption));
     DwmSetWindowAttribute(window, 36, &text, sizeof(text));

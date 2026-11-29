@@ -88,13 +88,14 @@ void main() {
       );
       await tester.pumpWidget(HowDoI(store: store, sync: sync));
       await tester.pumpAndSettle();
+      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+      await tester.tap(find.text('每日行程'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.menu));
       await tester.pumpAndSettle();
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(exits, 0);
-      await tester.tap(find.byIcon(Icons.menu));
-      await tester.pumpAndSettle();
       await tester.tap(find.text('预备工作'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, '未保存准备工作');
@@ -421,6 +422,9 @@ void main() {
         'fields': {'origin': '上海', 'destination': '东京'},
       });
       await tester.pumpWidget(HowDoI(store: store, sync: sync));
+      await tester.pumpAndSettle();
+      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+      await tester.tap(find.text('每日行程'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('上海 → 东京'));
       await tester.pumpAndSettle();

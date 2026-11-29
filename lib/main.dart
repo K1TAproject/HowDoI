@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -78,10 +79,42 @@ Future<void> main(List<String> args) async {
   }
 }
 
-class HowDoI extends StatelessWidget {
+class HowDoI extends StatefulWidget {
   final Store store;
   final SyncService sync;
   const HowDoI({super.key, required this.store, required this.sync});
+  @override
+  State<HowDoI> createState() => _HowDoIState();
+}
+
+class _HowDoIState extends State<HowDoI> {
+  late ThemeMode mode;
+  @override
+  void initState() {
+    super.initState();
+    mode = widget.store.setting('appearance') == 'light'
+        ? ThemeMode.light
+        : ThemeMode.dark;
+    updateFrame();
+  }
+
+  Future<void> updateFrame() async {
+    if (!Platform.isWindows) return;
+    try {
+      await const MethodChannel(
+        'howdoi/window',
+      ).invokeMethod<void>('setDarkTheme', mode == ThemeMode.dark);
+    } on MissingPluginException {
+      // Native frame is absent in widget tests.
+    }
+  }
+
+  void setMode(ThemeMode value) {
+    widget.store.setSetting('appearance', value.name);
+    setState(() => mode = value);
+    updateFrame();
+  }
+
   @override
   Widget build(BuildContext context) => MaterialApp(
     title: 'HowDoI',
@@ -89,7 +122,28 @@ class HowDoI extends StatelessWidget {
     locale: const Locale('zh', 'CN'),
     supportedLocales: const [Locale('zh', 'CN')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: appTheme(),
-    home: Home(store: store, sync: sync),
+    theme: appTheme(Brightness.light),
+    darkTheme: appTheme(),
+    themeMode: mode,
+    builder: (context, child) {
+      final dark = Theme.of(context).brightness == Brightness.dark;
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+          systemNavigationBarColor: Theme.of(context).scaffoldBackgroundColor,
+          systemNavigationBarIconBrightness: dark
+              ? Brightness.light
+              : Brightness.dark,
+        ),
+        child: child!,
+      );
+    },
+    home: Home(
+      store: widget.store,
+      sync: widget.sync,
+      themeMode: mode,
+      onThemeChanged: setMode,
+    ),
   );
 }

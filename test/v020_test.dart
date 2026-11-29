@@ -451,6 +451,9 @@ void main() {
       final r = s.save('item', itemData(trip.id, '活动'));
       await t.pumpWidget(HowDoI(store: s, sync: sync));
       await t.pumpAndSettle();
+      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+      await t.tap(find.text('每日行程'));
+      await t.pumpAndSettle();
       await t.tap(find.text('活动'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField).first, '未保存活动');

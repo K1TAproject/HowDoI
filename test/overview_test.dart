@@ -237,10 +237,9 @@ void main() {
         });
         await t.pumpWidget(HowDoI(store: s, sync: sync));
         await t.pumpAndSettle();
-        if (width < 800) {
-          await t.tap(find.byIcon(Icons.menu));
-          await t.pumpAndSettle();
-        }
+      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+      await t.tap(find.text('每日行程'));
+      await t.pumpAndSettle();
         await t.tap(find.text('旅行总览'));
         await t.pumpAndSettle();
         if (width < 800) {

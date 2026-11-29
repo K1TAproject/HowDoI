@@ -30,6 +30,19 @@ bool FlutterWindow::OnCreate() {
   window_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(), "howdoi/window",
       &flutter::StandardMethodCodec::GetInstance());
+  window_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() == "setDarkTheme") {
+      const auto* dark = call.arguments() ? std::get_if<bool>(call.arguments()) : nullptr;
+      if (dark) {
+        SetDarkTheme(*dark);
+        result->Success();
+      } else {
+        result->Error("invalid_theme", "Expected a boolean");
+      }
+    } else {
+      result->NotImplemented();
+    }
+  });
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {

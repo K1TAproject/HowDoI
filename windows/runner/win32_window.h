@@ -68,6 +68,8 @@ class Win32Window {
   // setup. Subclasses should return false if setup fails.
   virtual bool OnCreate();
 
+  void SetDarkTheme(bool dark);
+
   // Called when Destroy is called.
   virtual void OnDestroy();
 
@@ -88,7 +90,8 @@ class Win32Window {
   static Win32Window* GetThisFromHandle(HWND const window) noexcept;
 
   // Update the window frame's theme to match the system theme.
-  static void UpdateTheme(HWND const window);
+  void UpdateTheme(HWND const window);
+  bool dark_theme_ = true;
 
   bool quit_on_close_ = false;
 

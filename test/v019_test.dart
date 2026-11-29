@@ -205,6 +205,9 @@ void main() {
         final sync = SyncService(s, host: true);
         await t.pumpWidget(HowDoI(store: s, sync: sync));
         await t.pumpAndSettle();
+      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+      await t.tap(find.text('每日行程'));
+      await t.pumpAndSettle();
         expect(find.text('预订平台：Agoda'), findsOneWidget);
         expect(s.items(trip.id), hasLength(1));
         await t.pumpWidget(const SizedBox());
