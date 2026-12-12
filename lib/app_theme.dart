@@ -1,32 +1,32 @@
 import 'package:flutter/material.dart';
 
-// Wayfinding palette: forest actions, mineral surfaces, readable tonal ink.
+// The same blue anchors the ticket mark and primary actions in both modes.
 ThemeData appTheme([Brightness brightness = Brightness.dark]) {
   final dark = brightness == Brightness.dark;
-  const primary = Color(0xff276953);
+  const primary = Color(0xff165ee4);
   final scheme =
       ColorScheme.fromSeed(seedColor: primary, brightness: brightness).copyWith(
-        primary: dark ? const Color(0xffa3d5ba) : const Color(0xff245e49),
-        onPrimary: dark ? const Color(0xff102d22) : Colors.white,
+        primary: dark ? const Color(0xff94bdff) : const Color(0xff1257d7),
+        onPrimary: dark ? const Color(0xff0b244a) : Colors.white,
         primaryContainer: dark
-            ? const Color(0xff25463a)
-            : const Color(0xffdcece2),
-        surface: dark ? const Color(0xff1b211e) : const Color(0xfffafbf7),
-        surfaceContainerLow: dark ? const Color(0xff242d27) : Colors.white,
+            ? const Color(0xff203e69)
+            : const Color(0xffe8f1ff),
+        surface: dark ? const Color(0xff131e30) : const Color(0xffffffff),
+        surfaceContainerLow: dark ? const Color(0xff182539) : Colors.white,
         surfaceContainer: dark
-            ? const Color(0xff303c33)
-            : const Color(0xffedf1e9),
+            ? const Color(0xff203049)
+            : const Color(0xfff5f8fd),
         surfaceContainerHigh: dark
-            ? const Color(0xff3b493f)
-            : const Color(0xffe3e9df),
-        onSurface: dark ? const Color(0xffedf3eb) : const Color(0xff243027),
+            ? const Color(0xff2b415f)
+            : const Color(0xffe9eff9),
+        onSurface: dark ? const Color(0xfff2f6ff) : const Color(0xff14233c),
         onSurfaceVariant: dark
-            ? const Color(0xffbfccbf)
-            : const Color(0xff546653),
-        outline: dark ? const Color(0xff889c89) : const Color(0xff70836f),
+            ? const Color(0xffbac9df)
+            : const Color(0xff526680),
+        outline: dark ? const Color(0xff889bb9) : const Color(0xff7185a1),
         outlineVariant: dark
-            ? const Color(0xff405044)
-            : const Color(0xffd5dfd1),
+            ? const Color(0xff334765)
+            : const Color(0xffdce5f1),
         error: dark ? const Color(0xffffb4ab) : const Color(0xffb3261e),
       );
   final base = ThemeData(
@@ -34,8 +34,8 @@ ThemeData appTheme([Brightness brightness = Brightness.dark]) {
     colorScheme: scheme,
     brightness: brightness,
     scaffoldBackgroundColor: dark
-        ? const Color(0xff131a16)
-        : const Color(0xfff1f3ec),
+        ? const Color(0xff0e1828)
+        : const Color(0xfff5f8fd),
     fontFamily: 'Microsoft YaHei',
   );
   return base.copyWith(
@@ -77,6 +77,29 @@ ThemeData appTheme([Brightness brightness = Brightness.dark]) {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 66,
+      backgroundColor: scheme.surfaceContainerLow,
+      indicatorColor: scheme.primaryContainer,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontSize: 13,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w600
+              : FontWeight.w400,
+          color: states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
+        ),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.onSurfaceVariant,
+        ),
+      ),
+    ),
     cardTheme: CardThemeData(
       color: scheme.surfaceContainerLow,
       elevation: 0,
@@ -100,27 +123,27 @@ ThemeData appTheme([Brightness brightness = Brightness.dark]) {
     inputDecorationTheme: InputDecorationTheme(
       floatingLabelBehavior: FloatingLabelBehavior.always,
       filled: true,
-      fillColor: scheme.surfaceContainer,
+      fillColor: scheme.surfaceContainerLow,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       labelStyle: TextStyle(color: scheme.onSurfaceVariant),
-      border: UnderlineInputBorder(
+      border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(color: scheme.outlineVariant),
       ),
-      enabledBorder: UnderlineInputBorder(
+      enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
-        borderSide: BorderSide.none,
+        borderSide: BorderSide(color: scheme.outlineVariant),
       ),
-      focusedBorder: UnderlineInputBorder(
+      focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: const BorderSide(color: primary, width: 2),
       ),
-      errorBorder: UnderlineInputBorder(
+      errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: scheme.error),
       ),
-      focusedErrorBorder: UnderlineInputBorder(
+      focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: scheme.error, width: 2),
       ),
@@ -143,8 +166,8 @@ ThemeData appTheme([Brightness brightness = Brightness.dark]) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: dark
-            ? const Color(0xffa3d5ba)
-            : const Color(0xff245e49),
+            ? const Color(0xff94bdff)
+            : const Color(0xff1257d7),
         minimumSize: const Size(48, 44),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -152,8 +175,8 @@ ThemeData appTheme([Brightness brightness = Brightness.dark]) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: dark
-            ? const Color(0xffa3d5ba)
-            : const Color(0xff245e49),
+            ? const Color(0xff94bdff)
+            : const Color(0xff1257d7),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     ),

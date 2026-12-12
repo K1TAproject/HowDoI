@@ -129,11 +129,13 @@ void main() {
       await t.pumpWidget(HowDoI(store: s, sync: sync));
       await t.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('每日行程'));
+      await t.tap(find.text('行程'));
       await t.pumpAndSettle();
       await t.tap(find.text('添加行程'));
       await t.pumpAndSettle();
       await t.enterText(find.byType(TextField).first, '未保存草稿');
+      await t.tap(find.text('地图'));
+      await t.pumpAndSettle();
       final state = t.state<ItemEditorState>(find.byType(ItemEditor));
       final scroll = t
           .state<ScrollableState>(
@@ -172,7 +174,7 @@ void main() {
         '未保存草稿',
       );
       expect(s.export(), before);
-      await t.tap(find.text('添加日期').first);
+      await t.tap(find.byTooltip('添加日期'));
       await t.pumpAndSettle();
       expect(find.text('尚未保存的修改'), findsOneWidget);
       await t.tap(find.text('继续编辑'));

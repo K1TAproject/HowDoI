@@ -1,7 +1,7 @@
 name: howdoi
 description: 离线旅行路书
 publish_to: none
-version: 0.1.23+24
+version: 0.2.0+25
 environment:
   sdk: '>=3.8.0 <4.0.0'
 dependencies:
@@ -31,3 +31,4 @@ flutter:
   assets:
     - pubspec.yaml
     - assets/windows-update.ps1
+    - assets/howdoi-a6.png

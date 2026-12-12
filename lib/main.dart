@@ -92,9 +92,9 @@ class _HowDoIState extends State<HowDoI> {
   @override
   void initState() {
     super.initState();
-    mode = widget.store.setting('appearance') == 'light'
-        ? ThemeMode.light
-        : ThemeMode.dark;
+    mode = widget.store.setting('appearance') == 'dark'
+        ? ThemeMode.dark
+        : ThemeMode.light;
     updateFrame();
   }
 
@@ -117,7 +117,7 @@ class _HowDoIState extends State<HowDoI> {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'HowDoI',
+    title: Platform.isAndroid ? 'HDI Mobile' : 'HowDoI',
     debugShowCheckedModeBanner: false,
     locale: const Locale('zh', 'CN'),
     supportedLocales: const [Locale('zh', 'CN')],

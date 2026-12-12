@@ -32,7 +32,7 @@ void main() {
       await t.pumpWidget(HowDoI(store: store, sync: sync));
       await t.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('每日行程'));
+      await t.tap(find.text('行程'));
       await t.pumpAndSettle();
       await t.tap(find.text('城市漫步').first);
       await t.pumpAndSettle();
@@ -68,7 +68,7 @@ void main() {
       await t.pumpWidget(HowDoI(store: store, sync: sync));
       await t.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('每日行程'));
+      await t.tap(find.text('行程'));
       await t.pumpAndSettle();
       expect(
         Theme.of(t.element(find.byType(Scaffold).first)).brightness,

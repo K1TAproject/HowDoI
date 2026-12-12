@@ -8,6 +8,7 @@ $allowed = @(
   'data/flutter_assets/FontManifest.json'
   'data/flutter_assets/NOTICES.Z'
   'data/flutter_assets/NativeAssetsManifest.json'
+  'data/flutter_assets/assets/howdoi-a6.png'
   'data/flutter_assets/assets/windows-update.ps1'
   'data/flutter_assets/fonts/MaterialIcons-Regular.otf'
   'data/flutter_assets/packages/flutter_map/lib/assets/flutter_map_logo.png'

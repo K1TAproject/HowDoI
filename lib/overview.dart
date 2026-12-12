@@ -163,6 +163,16 @@ class TripOverview extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = TripOverviewData(store, trip);
     final prep = store.preparations(trip);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    Widget metric(IconData icon, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 19, color: colors.primary),
+        const SizedBox(width: 7),
+        Text(label, style: theme.textTheme.titleSmall),
+      ],
+    );
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Text(text, style: Theme.of(context).textTheme.titleLarge),
@@ -228,7 +238,9 @@ class TripOverview extends StatelessWidget {
                     for (final slot in slots) place(slot),
                   Text(
                     overviewItemDetail(trip, n),
-                    style: Theme.of(context).textTheme.bodySmall,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -251,32 +263,47 @@ class TripOverview extends StatelessWidget {
       key: PageStorageKey('overview:${trip.id}'),
       padding: const EdgeInsets.all(20),
       children: [
-        Text('旅行总览', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 8),
-        Text(trip.data['name'], style: Theme.of(context).textTheme.titleLarge),
-        Text(data.range),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 16,
-          runSpacing: 8,
-          children: [
-            Text('旅行跨度 ${data.span} 天'),
-            Text('已有旅行日 ${data.days.length} 天'),
-            Text('有行程 ${data.plannedDays} 天'),
-            Text('行程 ${data.items.length} 条'),
-            TextButton(
-              onPressed: onPreparations,
-              child: Text(
-                '准备 ${prep.where((p) => p['done'] == true).length}/${prep.length}',
+        Text(trip.data['name'], style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 6),
+        Text(data.range, style: TextStyle(color: colors.onSurfaceVariant)),
+        const SizedBox(height: 18),
+        Container(
+          decoration: BoxDecoration(
+            color: colors.primaryContainer,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 20,
+            runSpacing: 8,
+            children: [
+              metric(Icons.date_range_outlined, '旅行跨度 ${data.span} 天'),
+              metric(
+                Icons.calendar_today_outlined,
+                '已有旅行日 ${data.days.length} 天',
               ),
-            ),
-          ],
+              metric(
+                Icons.event_available_outlined,
+                '有行程 ${data.plannedDays} 天',
+              ),
+              metric(Icons.route_outlined, '行程 ${data.items.length} 条'),
+              TextButton.icon(
+                onPressed: onPreparations,
+                icon: const Icon(Icons.task_alt),
+                label: Text(
+                  '准备 ${prep.where((p) => p['done'] == true).length}/${prep.length}',
+                ),
+              ),
+            ],
+          ),
         ),
         heading('行程动向'),
-        if (data.days.isEmpty) const Text('尚无旅行日，可从左侧添加日期。'),
+        if (data.days.isEmpty) const Text('尚无旅行日'),
         for (final day in data.days) ...[
+          const Divider(height: 20),
           Padding(
-            padding: const EdgeInsets.only(top: 24, bottom: 4),
+            padding: const EdgeInsets.only(bottom: 4),
             child: TextButton(
               style: TextButton.styleFrom(
                 alignment: Alignment.centerLeft,
@@ -307,7 +334,7 @@ class TripOverview extends StatelessWidget {
           for (final n in summary[0]!) item(n),
         ],
         heading('预计预算 · 原币种'),
-        const Text('包含行程与准备工作预算；完成勾选不影响统计。'),
+
         Text('未估算费用 ${data.unknownCosts} 笔 · ${data.noBudgetItems} 条行程未填写预算'),
         if (currenciesPresent.isEmpty) const ListTile(title: Text('暂无预算条目')),
         for (final currency in currenciesPresent)

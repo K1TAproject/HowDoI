@@ -160,6 +160,8 @@ void main() {
         expect(find.text('此处有 3 次到访'), findsOneWidget);
         await t.tap(find.text('关闭'));
         await t.pumpAndSettle();
+        ScaffoldMessenger.of(t.element(find.text('显示全部地点'))).clearSnackBars();
+        await t.pumpAndSettle();
         await t.tap(find.text('显示全部地点'));
         await t.pumpAndSettle();
         await t.runAsync(() async {

@@ -50,7 +50,7 @@ VIAddVersionKey "LegalCopyright" "K1TAproject"
 !macro RequireClosed PREFIX
 Function ${PREFIX}CheckClosed
 !ifndef ISOLATED_ROOT
-  FindWindow $0 "FLUTTER_RUNNER_WIN32_WINDOW" "howdoi"
+  FindWindow $0 "FLUTTER_RUNNER_WIN32_WINDOW" "HowDoI"
   ${If} $0 != 0
     MessageBox MB_OK|MB_ICONEXCLAMATION "请先保存行程并关闭 HowDoI，再运行安装或卸载程序。" /SD IDOK
     SetErrorLevel 2

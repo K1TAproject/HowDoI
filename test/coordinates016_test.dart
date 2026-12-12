@@ -327,6 +327,8 @@ void main() {
         expect(opened, [url, url]);
         await t.tap(find.text('关闭'));
         await t.pumpAndSettle();
+        ScaffoldMessenger.of(t.element(find.text('显示全部地点'))).clearSnackBars();
+        await t.pumpAndSettle();
         await t.tap(find.text('显示全部地点'));
         await t.pumpAndSettle();
         t.widget<TileLayer>(find.byType(TileLayer)).errorTileCallback!(

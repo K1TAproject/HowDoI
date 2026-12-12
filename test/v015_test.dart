@@ -106,9 +106,9 @@ void main() {
         await t.pumpWidget(HowDoI(store: s, sync: sync));
         await t.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('每日行程'));
+      await t.tap(find.text('行程'));
       await t.pumpAndSettle();
-        await t.tap(find.text('预备工作'));
+        await t.tap(find.text('准备'));
         await t.pumpAndSettle();
         if (width < 800) {
           expect(find.byType(Drawer), findsNothing);
@@ -211,7 +211,7 @@ void main() {
         await t.pumpWidget(HowDoI(store: s, sync: sync));
         await t.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('每日行程'));
+      await t.tap(find.text('行程'));
       await t.pumpAndSettle();
         expect(find.text('整条行程预算：EUR 30.00'), findsOneWidget);
         for (final expanded in [false, true]) {

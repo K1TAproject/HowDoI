@@ -103,21 +103,21 @@ void main() {
         await t.pumpWidget(HowDoI(store: store, sync: sync));
         await t.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('每日行程'));
+      await t.tap(find.text('行程'));
       await t.pumpAndSettle();
-        if (width < 800) {
-          await t.tap(find.byIcon(Icons.menu));
-          await t.pumpAndSettle();
-        }
+        await t.tap(find.byTooltip('切换旅行'));
+        await t.pumpAndSettle();
         final create = find.widgetWithText(OutlinedButton, '创建旅行');
         final add = find.widgetWithText(OutlinedButton, '添加日期');
         expect(t.getRect(add).top - t.getRect(create).bottom, closeTo(12, 0.1));
         expect(t.getSize(create), t.getSize(add));
-        if (width < 800) {
-          Navigator.of(t.element(find.byType(Drawer))).pop();
-          await t.pumpAndSettle();
-        }
+        Navigator.of(t.element(find.byType(Drawer))).pop();
+        await t.pumpAndSettle();
         Future<void> remove(int day) async {
+          if(width<800){
+            await t.tap(find.byTooltip('切换旅行'));
+            await t.pumpAndSettle();
+          }
           await t.ensureVisible(find.byTooltip('日期操作：第 $day 天'));
           await t.pumpAndSettle();
           await t.tap(find.byTooltip('日期操作：第 $day 天'));
@@ -170,7 +170,9 @@ void main() {
       await t.pumpWidget(HowDoI(store: store, sync: sync));
       await t.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('每日行程'));
+      await t.tap(find.text('行程'));
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('切换旅行'));
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('旅行操作：北欧旅行'));
       await t.pumpAndSettle();
@@ -210,6 +212,8 @@ void main() {
             )
             .first,
       );
+      await t.ensureVisible(find.text('预计预算'));
+      await t.pumpAndSettle();
       await t.tap(find.text('预计预算'));
       await t.pumpAndSettle();
       expect(find.text('费用名称'), findsNothing);

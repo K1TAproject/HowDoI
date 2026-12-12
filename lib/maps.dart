@@ -213,17 +213,28 @@ class PlaceLinks extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: TextButton(
+                        child: TextButton.icon(
                           style: TextButton.styleFrom(
                             alignment: Alignment.centerLeft,
+                            padding: EdgeInsets.zero,
                             minimumSize: const Size(48, 48),
                           ),
                           onPressed: () =>
                               navigatePlace(c, store, d, slot: v.slot),
-                          child: Text(
+                          icon: Icon(
+                            binding?['url'] != null
+                                ? Icons.north_east
+                                : binding == null || v.stale
+                                ? Icons.search
+                                : Icons.navigation_outlined,
+                            size: 17,
+                          ),
+                          label: Text(
                             binding?['url'] != null
                                 ? label
-                                : '${binding == null || v.stale ? '搜索地点' : '导航'} · $label',
+                                : label == itemTitle(d)
+                                ? (binding == null || v.stale ? '搜索地点' : '导航')
+                                : label,
                           ),
                         ),
                       ),

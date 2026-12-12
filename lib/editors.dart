@@ -257,6 +257,7 @@ Widget inlineBudgetEditor(
   required Map<String, dynamic> Function() blankCost,
   required void Function(Map<String, dynamic>) edited,
 }) => ExpansionTile(
+  leading: const Icon(Icons.sell_outlined),
   title: const Text('预计预算'),
   children: [
     for (final row in costRows)
@@ -553,7 +554,7 @@ class ItemEditorState extends State<ItemEditor> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('活动地点（可选，按保存顺序展示）'),
+          const Text('活动地点'),
           for (var i = 0; i < points.length; i++)
             Card(
               key: ValueKey(points[i]['id']),
@@ -922,16 +923,16 @@ class ItemEditorState extends State<ItemEditor> {
             : '班次（可空）',
       );
     }
+    Widget pair(Widget left, Widget right) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 8),
+        Expanded(child: right),
+      ],
+    );
     if (transport) {
       final labels = typeFields[type] ?? const <String, String>{};
-      Widget pair(Widget left, Widget right) => Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(child: left),
-          const SizedBox(width: 8),
-          Expanded(child: right),
-        ],
-      );
       for (final end in [false, true]) {
         final key = end ? 'destination' : 'origin';
         mainKeys.add(key);
@@ -977,8 +978,8 @@ class ItemEditorState extends State<ItemEditor> {
       add('address', '地址 / 位置（可空）');
       main.add(date(false, stay ? '入住日期' : '安排日期'));
       if (stay) main.add(date(true, '退房日期'));
-      main.add(clock('startTime', stay ? '计划入住时间' : '计划开始时间'));
       if (stay) {
+        main.add(clock('startTime', '计划入住时间'));
         add('bookingPlatform', '预订平台（可空）');
         main.add(clock('endTime', '计划退房时间'));
         if (draft['endDay'] > draft['day'] && draft['day'] > 0) {
@@ -986,7 +987,12 @@ class ItemEditorState extends State<ItemEditor> {
         }
       } else {
         mainKeys.add('duration');
-        main.add(clock('duration', '预计停留时长', duration: true));
+        main.add(
+          pair(
+            clock('startTime', '计划开始时间'),
+            clock('duration', '预计停留时长', duration: true),
+          ),
+        );
       }
     }
     final extra =
@@ -1043,7 +1049,7 @@ class ItemEditorState extends State<ItemEditor> {
             children: [
               Expanded(
                 child: Text(
-                  widget.item == null ? '添加行程' : '行程详情',
+                  widget.item == null ? '添加行程' : '编辑行程',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
@@ -1062,7 +1068,7 @@ class ItemEditorState extends State<ItemEditor> {
             key: pickerKey,
             handleBack: false,
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
               children: [
                 if (error != null)
                   Text(
@@ -1118,6 +1124,7 @@ class ItemEditorState extends State<ItemEditor> {
                   ),
                 placeEditor(),
                 ExpansionTile(
+                  leading: const Icon(Icons.description_outlined),
                   title: const Text('补充信息'),
                   children: [
                     if (transport) Input('自定义名称（可空）', name),
@@ -1222,11 +1229,12 @@ class ItemEditorState extends State<ItemEditor> {
                   },
                   child: const Text('删除'),
                 ),
-              const Spacer(),
-              FilledButton.icon(
-                onPressed: () => saveWithReuse(),
-                icon: const Icon(Icons.check),
-                label: const Text('保存行程'),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () => saveWithReuse(),
+                  icon: const Icon(Icons.check),
+                  label: const Text('保存行程'),
+                ),
               ),
             ],
           ),

@@ -106,6 +106,7 @@ class PreparationListState extends State<PreparationList> {
       child: ListTile(
         onTap: () => widget.onEdit(p['id']),
         leading: Checkbox(
+          shape: const CircleBorder(),
           value: p['done'],
           onChanged: (v) => change([
             for (final entry in entries)
@@ -134,7 +135,7 @@ class PreparationListState extends State<PreparationList> {
                 child: const SizedBox(
                   width: 44,
                   height: 48,
-                  child: Icon(Icons.drag_handle, semanticLabel: '拖动准备事项'),
+                  child: Icon(Icons.drag_indicator, semanticLabel: '拖动准备事项'),
                 ),
               ),
       ),
@@ -148,14 +149,21 @@ class PreparationListState extends State<PreparationList> {
             '预备工作 · ${completed.length}/${entries.length}',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
-          const SizedBox(height: 12),
+          if (entries.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            LinearProgressIndicator(
+              value: completed.length / entries.length,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ],
+          const SizedBox(height: 16),
           TextField(
             controller: name,
             maxLength: 200,
             onSubmitted: (_) => add(),
             decoration: InputDecoration(
               labelText: '准备事项名称',
-              hintText: '输入名称，回车添加',
+              hintText: '例如，确认酒店入住时间',
               counterText: '',
               suffixIcon: IconButton(
                 tooltip: '添加准备事项',

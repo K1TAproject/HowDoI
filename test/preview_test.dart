@@ -102,7 +102,7 @@ void main() {
         );
         await tester.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await tester.tap(find.text('每日行程'));
+      await tester.tap(find.text('行程'));
       await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.runAsync(() async {
@@ -158,6 +158,8 @@ void main() {
           await capture('about');
           await tester.tap(find.text('关闭'));
           await tester.pumpAndSettle();
+          await tester.tap(find.byTooltip('切换旅行'));
+          await tester.pumpAndSettle();
           await tester.tap(find.byTooltip('旅行操作：北欧旅行'));
           await tester.pumpAndSettle();
           await tester.tap(find.text('编辑旅行'));
@@ -168,7 +170,7 @@ void main() {
           Navigator.of(tester.element(find.byType(AlertDialog))).pop();
           await tester.pumpAndSettle();
         }
-        await tester.tap(find.text('旅行总览'));
+        await tester.tap(find.text('总览'));
         await tester.pumpAndSettle();
         if (width < 800) {
           expect(find.byType(Drawer), findsNothing);
@@ -181,7 +183,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         await capture('overview-budget');
-        await tester.tap(find.text('预备工作'));
+        await tester.tap(find.text('准备'));
         await tester.pumpAndSettle();
         if (width < 800) {
           expect(find.byType(Drawer), findsNothing);

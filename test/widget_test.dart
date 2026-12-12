@@ -35,7 +35,7 @@ void main() {
     await tester.pumpWidget(HowDoI(store: store, sync: sync));
     await tester.pumpAndSettle();
     // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-    await tester.tap(find.text('每日行程'));
+    await tester.tap(find.text('行程'));
     await tester.pumpAndSettle();
     expect(find.text('上海浦东 → 巴黎'), findsOneWidget);
     expect(find.text('MU示例'), findsOneWidget);
@@ -63,7 +63,7 @@ void main() {
     await tester.tap(find.text('继续编辑'));
     await tester.pumpAndSettle();
     expect(await closeReply.future, false);
-    await tester.tap(find.text('添加日期').first);
+    await tester.tap(find.byTooltip('添加日期'));
     await tester.pumpAndSettle();
     expect(find.text('尚未保存的修改'), findsOneWidget);
     await tester.tap(find.text('继续编辑'));
@@ -115,16 +115,16 @@ void main() {
       await tester.pumpWidget(HowDoI(store: store, sync: sync));
       await tester.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await tester.tap(find.text('每日行程'));
+      await tester.tap(find.text('行程'));
       await tester.pumpAndSettle();
       expect(find.text('待安排'), findsNothing);
       expect(find.text('添加行程'), findsNothing);
-      await tester.tap(find.text('添加日期'));
+      await tester.tap(find.byTooltip('添加日期'));
       await tester.pumpAndSettle();
       expect(store.visibleDays(trip.id), [1]);
       expect(find.text('保存行程'), findsNothing);
       expect(store.items(trip.id), isEmpty);
-      await tester.tap(find.text('添加日期'));
+      await tester.tap(find.byTooltip('添加日期'));
       await tester.pumpAndSettle();
       expect(store.visibleDays(trip.id), [1, 2]);
       await tester.tap(find.text('添加行程'));
@@ -146,7 +146,7 @@ void main() {
       );
       expect(
         Theme.of(tester.element(find.text('检查更新'))).brightness,
-        Brightness.dark,
+        Brightness.light,
       );
       await tester.tap(find.text('关闭'));
       await tester.pumpAndSettle();
@@ -170,7 +170,7 @@ void main() {
       await tester.pumpWidget(HowDoI(store: store, sync: sync));
       await tester.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await tester.tap(find.text('每日行程'));
+      await tester.tap(find.text('行程'));
       await tester.pumpAndSettle();
       expect(find.text('待安排'), findsNothing);
       await tester.tap(find.text('为 1 条历史行程分配日期'));
@@ -209,10 +209,14 @@ void main() {
       await tester.pumpWidget(HowDoI(store: store, sync: sync));
       await tester.pumpAndSettle();
       // Explicitly select A: startup follows trip order, not saved selection.
-      await tester.tap(find.text('A').first);
+      await tester.tap(find.byTooltip('切换旅行'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of:find.byType(Drawer),matching:find.text('A')));
       await tester.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await tester.tap(find.text('每日行程'));
+      await tester.tap(find.text('行程'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('切换旅行'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('旅行操作：B'));
       await tester.pumpAndSettle();
@@ -266,7 +270,7 @@ void main() {
     await tester.pumpWidget(HowDoI(store: store, sync: sync));
     await tester.pumpAndSettle();
     // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-    await tester.tap(find.text('每日行程'));
+    await tester.tap(find.text('行程'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('添加行程'));
     await tester.pumpAndSettle();
@@ -301,7 +305,7 @@ void main() {
       await tester.pumpWidget(HowDoI(store: store, sync: sync));
       await tester.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await tester.tap(find.text('每日行程'));
+      await tester.tap(find.text('行程'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('日期操作：第 1 天'));
       await tester.pumpAndSettle();
@@ -344,7 +348,7 @@ void main() {
       await tester.pumpWidget(HowDoI(store: store, sync: sync));
       await tester.pumpAndSettle();
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await tester.tap(find.text('每日行程'));
+      await tester.tap(find.text('行程'));
       await tester.pumpAndSettle();
       expect(find.text('初始景点'), findsOneWidget);
       await tester.tap(find.byType(Checkbox).first);
