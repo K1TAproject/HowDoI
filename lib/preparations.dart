@@ -4,7 +4,6 @@ import 'model.dart';
 import 'store.dart';
 import 'editors.dart';
 import 'pickers.dart';
-import 'planner.dart';
 
 class PreparationList extends StatefulWidget {
   final Store store;
@@ -119,15 +118,7 @@ class PreparationListState extends State<PreparationList> {
             decoration: p['done'] ? TextDecoration.lineThrough : null,
           ),
         ),
-        subtitle: p['due'] == '' && (p['costs'] as List? ?? []).isEmpty
-            ? null
-            : Text(
-                [
-                  if (p['due'] != '') '截止 ${p['due']}',
-                  if ((p['costs'] as List? ?? []).isNotEmpty)
-                    costsBudgetText(p['costs']),
-                ].join('\n'),
-              ),
+        subtitle: p['due'] == '' ? null : Text('截止 ${p['due']}'),
         trailing: index == null
             ? null
             : ReorderableDragStartListener(

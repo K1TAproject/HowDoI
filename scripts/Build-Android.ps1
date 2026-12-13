@@ -1,4 +1,4 @@
-param([switch]$NoPub)
+﻿param([switch]$NoPub)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 Set-Location $projectRoot

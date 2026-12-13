@@ -97,9 +97,14 @@ Future<void> main(List<String> args) async {
         expect(result.exitCode, 0, reason: result.stderr.toString());
         final status = File('${dir.path}/result.json');
         for (var i = 0; i < 100; i++) {
-          if (status.existsSync() &&
-              status.readAsStringSync().contains('completed')) {
-            break;
+          try {
+            if (status.existsSync() &&
+                status.readAsStringSync().contains('completed')) {
+              break;
+            }
+          } on FileSystemException catch (e) {
+            // The updater can still have the result open while writing on Windows.
+            if (e.osError?.errorCode != 32) rethrow;
           }
           await Future<void>.delayed(const Duration(milliseconds: 100));
         }

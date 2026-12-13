@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $exe = Join-Path $projectRoot 'build/windows/x64/runner/Release/howdoi.exe'
 $testRoot = Join-Path $projectRoot ('work/window-smoke-' + [guid]::NewGuid().ToString('N'))

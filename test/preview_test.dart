@@ -70,6 +70,15 @@ void main() {
         flight['booking'] = '已预订';
         final plane = store.save('item', flight);
         final museum = store.save('item', itemData(trip.id, '城市漫步 · 海港与集市'));
+        final walk = store.save('item', {
+          ...itemData(trip.id, '沿港步行', type: '交通/移动'),
+          'fields': {'mode': '步行', 'duration': '25'},
+        });
+        final lunch = store.save(
+          'item',
+          itemData(trip.id, '老市场午餐', type: '餐饮'),
+        );
+        final shop = store.save('item', itemData(trip.id, '设计街区', type: '购物'));
         final hotel = itemData(trip.id, '市中心酒店', type: '住宿');
         hotel['costs'] = [
           {
@@ -81,7 +90,14 @@ void main() {
           },
         ];
         final stay = store.save('item', hotel);
-        store.reorder(trip.id, 1, [plane.id, museum.id, stay.id]);
+        store.reorder(trip.id, 1, [
+          plane.id,
+          walk.id,
+          museum.id,
+          lunch.id,
+          shop.id,
+          stay.id,
+        ]);
         final key = GlobalKey();
         Future<void> capture(String name) => tester.runAsync(() async {
           final image =
@@ -101,9 +117,9 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await tester.tap(find.text('行程'));
-      await tester.pumpAndSettle();
+        // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+        await tester.tap(find.text('行程'));
+        await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         await tester.runAsync(() async {
           final boundary =
@@ -131,14 +147,26 @@ void main() {
           ).writeAsBytesSync(png!.buffer.asUint8List());
           image.dispose();
         });
+        await tester.tap(find.byTooltip('选择活动类型'));
+        await tester.pumpAndSettle();
+        await capture('types');
+        await tester.tap(find.byKey(const ValueKey('kind:交通')));
+        await tester.pumpAndSettle();
+        await capture('transport');
+        await tester.tap(find.byKey(const ValueKey('kind:航班')));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('保存行程'));
         await tester.pumpAndSettle();
         expect(store.get(plane.id)!.data['fields']['startDate'], '2026-10-11');
-        await tester.tap(find.byTooltip('预算'));
+        await tester.tap(find.text('总览'));
         await tester.pumpAndSettle();
-        expect(find.text('200.00'), findsWidgets);
+        await tester.tap(find.text('EUR 200.00'));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('住宿 · EUR 200.00'), findsOneWidget);
         await capture('budget');
-        await tester.tap(find.text('关闭'));
+        await tester.tap(find.text('EUR 200.00'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('行程'));
         await tester.pumpAndSettle();
         if (width == 1440) {
           await tester.tap(find.text('北京 → 赫尔辛基'));
@@ -176,13 +204,7 @@ void main() {
           expect(find.byType(Drawer), findsNothing);
         }
         await capture('overview');
-        await tester.scrollUntilVisible(
-          find.text('预计预算 · 原币种'),
-          350,
-          scrollable: find.byType(Scrollable).last,
-        );
-        await tester.pumpAndSettle();
-        await capture('overview-budget');
+        expect(find.text('预计预算 · 原币种').hitTestable(), findsOneWidget);
         await tester.tap(find.text('准备'));
         await tester.pumpAndSettle();
         if (width < 800) {

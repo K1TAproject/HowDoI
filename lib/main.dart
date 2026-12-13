@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -41,10 +42,18 @@ Future<void> main(List<String> args) async {
       });
       return;
     }
-    final directory = await getApplicationSupportDirectory();
+    final support = await getApplicationSupportDirectory();
+    // Keep development sessions separate from installed trips and pairing keys.
+    final directory = kDebugMode
+        ? Directory.fromUri(support.uri.resolve('dev/'))
+        : support;
     await directory.create(recursive: true);
     final store = Store('${directory.path}${Platform.pathSeparator}howdoi.db');
-    final sync = SyncService(store, host: Platform.isWindows);
+    final sync = SyncService(
+      store,
+      host: Platform.isWindows,
+      port: kDebugMode ? 47822 : 47821,
+    );
     runApp(HowDoI(store: store, sync: sync));
     if (args.length == 2 && args.first == '--update-ready') {
       final written = Completer<void>();
@@ -82,7 +91,13 @@ Future<void> main(List<String> args) async {
 class HowDoI extends StatefulWidget {
   final Store store;
   final SyncService sync;
-  const HowDoI({super.key, required this.store, required this.sync});
+  final bool phonePreview;
+  const HowDoI({
+    super.key,
+    required this.store,
+    required this.sync,
+    this.phonePreview = const bool.fromEnvironment('HOWDOI_PHONE'),
+  });
   @override
   State<HowDoI> createState() => _HowDoIState();
 }
@@ -126,6 +141,26 @@ class _HowDoIState extends State<HowDoI> {
     darkTheme: appTheme(),
     themeMode: mode,
     builder: (context, child) {
+      if (kDebugMode && widget.phonePreview && Platform.isWindows) {
+        final media = MediaQuery.of(context);
+        final size = BoxConstraints.loose(
+          media.size,
+        ).constrain(const Size(390, 844));
+        return ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          child: Center(
+            child: SizedBox.fromSize(
+              size: size,
+              child: ClipRect(
+                child: MediaQuery(
+                  data: media.copyWith(size: size),
+                  child: child!,
+                ),
+              ),
+            ),
+          ),
+        );
+      }
       final dark = Theme.of(context).brightness == Brightness.dark;
       return AnnotatedRegion<SystemUiOverlayStyle>(
         value: SystemUiOverlayStyle(

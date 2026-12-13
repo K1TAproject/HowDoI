@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <application xmlns:tools="http://schemas.android.com/tools"
+        android:label="HDI Mobile Dev"
+        tools:replace="android:label" />
 </manifest>

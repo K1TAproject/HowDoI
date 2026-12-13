@@ -64,7 +64,7 @@ Future<int?> changeTravelDay(
                       contentPadding: EdgeInsets.zero,
                       title: Text(itemTitle(r.data)),
                       subtitle: Text(
-                        '${itemType(r.data)} · ${r.data['booking']}${r.data['endDay'] > source ? ' · 延续至第 ${r.data['endDay']} 天' : ''}',
+                        '${activityLabel(r.data)} · ${r.data['booking']}${r.data['endDay'] > source ? ' · 延续至第 ${r.data['endDay']} 天' : ''}',
                       ),
                     ),
                   if (related.isNotEmpty) ...[

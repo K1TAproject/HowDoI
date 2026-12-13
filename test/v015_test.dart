@@ -213,7 +213,7 @@ void main() {
       // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
       await t.tap(find.text('行程'));
       await t.pumpAndSettle();
-        expect(find.text('整条行程预算：EUR 30.00'), findsOneWidget);
+        expect(find.textContaining('EUR 30.00'), findsNothing);
         for (final expanded in [false, true]) {
           if (expanded) {
             await t.tap(find.textContaining('备注 ·'));

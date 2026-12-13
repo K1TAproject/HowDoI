@@ -346,29 +346,8 @@ class Store extends ChangeNotifier {
     'INSERT OR REPLACE INTO records VALUES (?,?)',
     [r.id, jsonEncode(r.toJson())],
   );
-  List<String> frequentTypes(String tripId) {
-    final counts = <String, int>{};
-    for (final r in all.where(
-      (r) =>
-          r.kind == 'item' &&
-          !r.deleted &&
-          r.data['trip'] == tripId &&
-          get(tripId)?.deleted == false,
-    )) {
-      final type = r.data['type'] as String;
-      counts[type] = (counts[type] ?? 0) + 1;
-    }
-    final fixed = [
-      ...editorTypes,
-      ...types.where((t) => !editorTypes.contains(t)),
-    ];
-    return [...fixed]..sort((a, b) {
-      final difference = (counts[b] ?? 0).compareTo(counts[a] ?? 0);
-      return difference != 0
-          ? difference
-          : fixed.indexOf(a).compareTo(fixed.indexOf(b));
-    });
-  }
+  ActivityChoices activityChoices(String tripId) =>
+      ActivityChoices(items(tripId));
 
   Record save(
     String kind,

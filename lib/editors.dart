@@ -1,3 +1,4 @@
+import 'activity_picker.dart';
 import 'map_links.dart';
 import 'external_binding.dart';
 import 'dart:convert';
@@ -201,13 +202,6 @@ const typeFields = <String, Map<String, String>>{
     'seat': '座位',
     'class': '席别',
   },
-  '市内交通': {
-    'mode': '方式：步行 / 公交 / 地铁等',
-    'number': '线路',
-    'origin': '上车站点',
-    'destination': '下车站点',
-    'transfer': '换乘说明',
-  },
   '长途汽车': {
     'carrier': '运营方',
     'number': '班次',
@@ -222,7 +216,6 @@ const typeFields = <String, Map<String, String>>{
     'destination': '到达码头',
     'seat': '座位 / 舱位',
   },
-  '自驾': {'origin': '起点', 'destination': '终点', 'distance': '预计里程（公里）'},
   '租车': {
     'carrier': '租车公司',
     'vehicle': '车型',
@@ -230,7 +223,6 @@ const typeFields = <String, Map<String, String>>{
     'destination': '还车地点',
     'distance': '预计里程（公里）',
   },
-  '出租车': {'origin': '起点', 'destination': '终点', 'distance': '预计里程（公里）'},
   '住宿': {
     'roomType': '房型',
     'rooms': '房间数',
@@ -375,7 +367,7 @@ class ItemEditorState extends State<ItemEditor> {
       tripId: widget.trip.id,
       itemId: savedId,
       target:
-          '${widget.trip.data['name']} / ${d['name'] == '' ? d['type'] : d['name']}',
+          '${widget.trip.data['name']} / ${d['name'] == '' ? activityLabel(d) : d['name']}',
       slot: slot,
       sourceText: placeText(d, slot),
       original: locationBinding(d, slot),
@@ -667,18 +659,23 @@ class ItemEditorState extends State<ItemEditor> {
     }
     savedId = widget.item?.id;
     openedModified = widget.item?.modified;
-    final initialType = widget.store.frequentTypes(widget.trip.id).first;
+    final initialKind = widget.store
+        .activityChoices(widget.trip.id)
+        .ranked
+        .first;
     draft = widget.item == null
         ? {
             'trip': widget.trip.id,
             'day': widget.day,
-            'endDay': initialType == '住宿' ? 0 : widget.day,
+            'endDay': initialKind == ActivityKind.stay ? 0 : widget.day,
             'name': '',
-            'type': initialType,
+            'type': initialKind.type,
             'note': '',
             'booking': '不适用',
             'done': false,
-            'fields': <String, dynamic>{},
+            'fields': <String, dynamic>{
+              if (initialKind.mode.isNotEmpty) 'mode': initialKind.mode,
+            },
             'costs': <dynamic>[],
           }
         : Map<String, dynamic>.from(
@@ -697,15 +694,56 @@ class ItemEditorState extends State<ItemEditor> {
     name = TextEditingController(text: draft['name']);
     note = TextEditingController(text: draft['note']);
     tripModified = widget.trip.modified;
-    if (widget.item?.data['type'] == '自驾' &&
-        (draft['fields']['mode'] ?? '') == '') {
-      draft['fields']['mode'] = '自驾';
-    }
-    if (widget.item?.data['type'] == '出租车' &&
-        (draft['fields']['mode'] ?? '') == '') {
-      draft['fields']['mode'] = '打车';
-    }
     initialValue = jsonEncode(value());
+  }
+
+  final _modeDrafts = <ActivityKind, String>{};
+
+  Future<void> chooseActivity() async {
+    final current = ActivityKind.of(draft);
+    final choices = widget.store.activityChoices(widget.trip.id);
+    final picked = await showDialog<ActivityKind>(
+      context: context,
+      builder: (_) => ActivityPicker(choices: choices, current: current),
+    );
+    if (!mounted || picked == null || picked == current) return;
+    setState(() {
+      if (current.type == '交通/移动') {
+        final raw = field('mode').text;
+        _modeDrafts[current] = raw.isEmpty ? current.mode : raw;
+      }
+      draft['type'] = picked.type;
+      if (picked.type == '交通/移动') {
+        final mode = _modeDrafts[picked] ?? picked.mode;
+        draft['fields']['mode'] = mode;
+        field('mode').text = mode;
+      } else if (current.type == '交通/移动') {
+        // Preserve legacy metadata, but don't copy a newly selected mode to an unrelated type.
+        final oldMode = widget.item?.data['fields']['mode'] as String?;
+        if (oldMode == null) {
+          draft['fields'].remove('mode');
+        } else {
+          draft['fields']['mode'] = oldMode;
+        }
+        field('mode').text = oldMode ?? '';
+      }
+      for (final row in costRows) {
+        if (row['_placeholder'] == true &&
+            row['amount'] == '' &&
+            !editedCostRows.contains(row['id'])) {
+          row['category'] = defaultBudgetCategory(picked.type);
+        }
+      }
+      if (multiPlace(draft) && draft['activityPlaces'] == null) {
+        draft['activityPlaces'] = activityPlaces(draft);
+      }
+      if (picked == ActivityKind.stay && draft['endDay'] <= draft['day']) {
+        draft['endDay'] = 0;
+        field('endDate').clear();
+      } else if (picked != ActivityKind.stay && draft['endDay'] == 0) {
+        draft['endDay'] = draft['day'];
+      }
+    });
   }
 
   TextEditingController field(String key) => fields.putIfAbsent(
@@ -891,7 +929,8 @@ class ItemEditorState extends State<ItemEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final type = draft['type'] as String;
+    final kind = ActivityKind.of(draft);
+    final type = itemType(draft);
     final transport = isTransport(type), scheduled = scheduledTransport(type);
     final stay = type == '住宿', rental = type == '租车';
     final mainKeys = <String>{};
@@ -932,6 +971,30 @@ class ItemEditorState extends State<ItemEditor> {
       ],
     );
     if (transport) {
+      if (kind == ActivityKind.transfer) add('mode', '交通方式（可空）');
+      if (kind == ActivityKind.transit) {
+        final raw = field('mode').text.trim();
+        final mode = raw.isEmpty ? kind.mode : raw;
+        main.add(
+          pair(
+            choice<String>(
+              '乘车方式',
+              mode,
+              {'公共交通', '公交', '地铁', '轻轨', '电车', mode}.toList(),
+              (v) {
+                if (v == null) return;
+                setState(() {
+                  field('mode').text = v;
+                  draft['fields']['mode'] = v;
+                });
+              },
+              name: (v) => v == '公共交通' ? '不指定' : v,
+            ),
+            detail('number', '线路（可空）'),
+          ),
+        );
+        mainKeys.add('number');
+      }
       final labels = typeFields[type] ?? const <String, String>{};
       for (final end in [false, true]) {
         final key = end ? 'destination' : 'origin';
@@ -1000,9 +1063,15 @@ class ItemEditorState extends State<ItemEditor> {
           ...sharedFields,
           ...?typeFields[type == '游览/活动' ? '游览' : type],
           if (type == '交通/移动') ...{
-            'mode': '交通方式（可空）',
-            'number': '线路（可空）',
-            'transfer': '换乘说明',
+            if (kind == ActivityKind.drive ||
+                kind == ActivityKind.taxi ||
+                kind == ActivityKind.cycle)
+              'distance': '预计里程（公里）',
+            if (kind == ActivityKind.transit ||
+                kind == ActivityKind.transfer) ...{
+              'number': '线路（可空）',
+              'transfer': '换乘说明',
+            },
           },
           if (stay) ...{'checkIn': '酒店最早入住时间', 'checkOut': '酒店最晚退房时间'},
           if (['长途汽车', '轮渡'].contains(type)) ...{
@@ -1018,6 +1087,7 @@ class ItemEditorState extends State<ItemEditor> {
     final known = {
       ...extra.keys,
       ...mainKeys,
+      'mode',
       'duration',
       'startDate',
       'endDate',
@@ -1077,35 +1147,24 @@ class ItemEditorState extends State<ItemEditor> {
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
-                PopupMenuButton<String>(
-                  tooltip: '选择活动类型',
-                  itemBuilder: (_) => [
-                    for (final t in widget.store.frequentTypes(widget.trip.id))
-                      PopupMenuItem(value: t, child: Text(t)),
-                  ],
-                  onSelected: (v) => setState(() {
-                    draft['type'] = v;
-                    for (final row in costRows) {
-                      if (row['_placeholder'] == true &&
-                          row['amount'] == '' &&
-                          !editedCostRows.contains(row['id'])) {
-                        row['category'] = defaultBudgetCategory(v);
-                      }
-                    }
-                    if (multiPlace(draft) && draft['activityPlaces'] == null) {
-                      draft['activityPlaces'] = activityPlaces(draft);
-                    }
-                    if (v == '住宿' && draft['endDay'] <= draft['day']) {
-                      draft['endDay'] = 0;
-                      field('endDate').clear();
-                    }
-                  }),
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: '活动类型',
-                      suffixIcon: Icon(Icons.arrow_drop_down),
+                Tooltip(
+                  message: '选择活动类型',
+                  child: InkWell(
+                    onTap: chooseActivity,
+                    borderRadius: BorderRadius.circular(10),
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: '活动类型',
+                        prefixIcon: Icon(
+                          activityIcon(kind, mode: fieldText(draft, 'mode')),
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        suffixIcon: const Icon(Icons.arrow_drop_down),
+                      ),
+                      child: Text(
+                        transport ? '交通 / ${kind.label}' : kind.label,
+                      ),
                     ),
-                    child: Text(type),
                   ),
                 ),
                 ...main,

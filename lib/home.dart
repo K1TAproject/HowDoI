@@ -1,3 +1,4 @@
+import 'activity_picker.dart';
 import 'day_map.dart';
 import 'places.dart';
 import 'external_binding.dart';
@@ -133,7 +134,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Future<void> selectDay(int value) async {
     if (!await leaveEditor() || !mounted) return;
     setState(() {
-      mapVisible = false;
       day = value;
       preparing = false;
       overview = false;
@@ -299,7 +299,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           DropdownMenuItem(
                             value: r.id,
                             child: Text(
-                              '${r.data['name'] == '' ? r.data['type'] : r.data['name']} · 第 ${r.data['day']} 天',
+                              '${r.data['name'] == '' ? activityLabel(r.data) : r.data['name']} · 第 ${r.data['day']} 天',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -449,78 +449,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
           onClose: () => setState(() => editing = false),
         );
 
-  void showBudget(Record trip) {
-    final b = Budget(trip, store.items(trip.id));
-    showDialog<void>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('预计预算'),
-        content: SizedBox(
-          width: 440,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (b.byCurrency.isEmpty) const Text('尚无已填写金额的预算'),
-                for (final currency in currencies.where(
-                  b.byCurrency.containsKey,
-                ))
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(currency),
-                    trailing: Text(
-                      formatUnits(b.byCurrency[currency]!, digits(currency)),
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                for (final category in categories.where(
-                  b.byCategory.containsKey,
-                )) ...[
-                  Text(category, style: Theme.of(c).textTheme.titleMedium),
-                  for (final currency in currencies.where(
-                    b.byCategory[category]!.containsKey,
-                  ))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(currency),
-                      trailing: Text(
-                        formatUnits(
-                          b.byCategory[category]![currency]!,
-                          digits(currency),
-                        ),
-                      ),
-                    ),
-                ],
-                Text('未估算：${b.unknown} 项'),
-                const SizedBox(height: 8),
-
-                TextButton(
-                  onPressed: () async {
-                    Navigator.pop(c);
-                    if (!await leaveEditor() || !mounted) return;
-                    setState(() {
-                      overview = true;
-                      preparing = false;
-                      editing = false;
-                    });
-                  },
-                  child: const Text('查看预算明细'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(c),
-            child: const Text('关闭'),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> allocateHistory(Record trip) async {
     if (!await leaveEditor() || !mounted) return;
     setState(() => editing = false);
@@ -544,7 +472,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                         for (final item in pending)
                           ListTile(
                             title: Text(itemTitle(item.data)),
-                            subtitle: Text(itemType(item.data)),
+                            subtitle: Text(activityLabel(item.data)),
                             trailing: const Icon(Icons.calendar_month_outlined),
                             onTap: () async {
                               final chosen = await chooseDay(
@@ -703,7 +631,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Future<void> selectSection(int index) async {
     if (!await leaveEditor() || !mounted) return;
     setState(() {
-      mapVisible = false;
       overview = index == 1;
       preparing = index == 2;
       editing = false;
@@ -715,7 +642,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     (Icons.grid_view_outlined, '总览', 1),
     (Icons.calendar_today_outlined, '行程', 0),
     (Icons.work_outline, '准备', 2),
-    (Icons.account_balance_wallet_outlined, '预算', 3),
   ];
   int get section => overview
       ? 1
@@ -723,23 +649,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       ? 2
       : 0;
 
-  void navigate(Record trip, int index) {
-    if (index == 3) {
-      showBudget(trip);
-    } else {
-      selectSection(index);
-    }
-  }
-
-  Widget sections(Record trip) => NavigationBar(
+  Widget sections() => NavigationBar(
     selectedIndex: destinations.indexWhere((entry) => entry.$3 == section),
-    onDestinationSelected: (i) => navigate(trip, destinations[i].$3),
+    onDestinationSelected: (i) => selectSection(destinations[i].$3),
     destinations: [
       for (final entry in destinations)
         NavigationDestination(
           icon: Icon(entry.$1),
           label: entry.$2,
-          tooltip: entry.$2,
+          tooltip: '',
         ),
     ],
   );
@@ -750,7 +668,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     return Row(
       children: [
         Image.asset('assets/howdoi-a6.png', width: desktop ? 48 : 36),
-        if (desktop || width >= 355) ...[
+        if (desktop ? width >= 900 : width >= 355) ...[
           const SizedBox(width: 6),
           Text(
             'HowDoI',
@@ -796,36 +714,34 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
     );
   }
 
-  Widget desktopTabs(Record trip, double width) {
+  Widget desktopTabs(double width) {
     final colors = Theme.of(context).colorScheme;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         for (final entry in destinations)
           Padding(
             padding: EdgeInsets.symmetric(horizontal: width >= 1100 ? 6 : 1),
-            child: Tooltip(
-              message: entry.$2,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: entry.$3 == section
-                      ? colors.primary
-                      : colors.onSurface,
-                  backgroundColor: entry.$3 == section
-                      ? colors.primaryContainer
-                      : null,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: width >= 1100 ? 20 : 8,
-                  ),
-                  minimumSize: const Size(48, 44),
-                  textStyle: Theme.of(context).textTheme.titleMedium!.copyWith(
-                    fontSize: width >= 1100 ? 17 : 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: entry.$3 == section
+                    ? colors.primary
+                    : colors.onSurface,
+                backgroundColor: entry.$3 == section
+                    ? colors.primaryContainer
+                    : null,
+                padding: EdgeInsets.symmetric(
+                  horizontal: width >= 1100 ? 20 : 8,
                 ),
-                onPressed: () => navigate(trip, entry.$3),
-                icon: Icon(entry.$1, size: 20),
-                label: Text(entry.$2),
+                minimumSize: const Size(48, 44),
+                textStyle: Theme.of(context).textTheme.titleMedium!.copyWith(
+                  fontSize: width >= 1100 ? 17 : 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
+              onPressed: () => selectSection(entry.$3),
+              icon: Icon(entry.$1, size: 20),
+              label: Text(entry.$2),
             ),
           ),
       ],
@@ -902,32 +818,16 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                       child: InkWell(
                         onTap: () => selectDay(value),
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(10, 16, 0, 16),
-                          child: Row(
-                            children: [
-                              Icon(
-                                Icons.calendar_today_outlined,
-                                size: 18,
-                                color: active
-                                    ? colors.primary
-                                    : colors.onSurfaceVariant,
-                              ),
-                              const SizedBox(width: 9),
-                              Expanded(
-                                child: Text(
-                                  dayTitle(trip, value),
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    color: active
-                                        ? colors.primary
-                                        : colors.onSurface,
-                                    fontWeight: active
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          padding: const EdgeInsets.fromLTRB(16, 16, 0, 16),
+                          child: Text(
+                            dayTitle(trip, value),
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: active ? colors.primary : colors.onSurface,
+                              fontWeight: active
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
@@ -1037,6 +937,15 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
   Widget itemCard(PlanNode node, Record trip, bool wide, {int? dragIndex}) {
     final r = node.item, d = r.data;
     final type = itemType(d), f = d['fields'] as Map;
+    final kind = ActivityKind.of(d);
+    final label = activityLabel(d);
+    final title = kind == ActivityKind.rental
+        ? [
+            d['name'] as String,
+            fieldText(d, 'carrier'),
+            fieldText(d, node.end ? 'destination' : 'origin'),
+          ].firstWhere((v) => v.trim().isNotEmpty, orElse: () => '租车')
+        : itemTitle(d);
     final warning = [
       dateWarning(trip, d),
       linkWarning(r, trip),
@@ -1078,13 +987,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         info.add('共 ${d['endDay'] - d['day']} 晚');
       }
     }
-    if (type == '租车') {
-      info.add(fieldText(d, node.end ? 'destination' : 'origin'));
+    if (kind == ActivityKind.rental) {
+      info.add(
+        [
+          fieldText(d, 'carrier'),
+          fieldText(d, 'vehicle'),
+        ].where((v) => v.isNotEmpty && v != title).join(' · '),
+      );
     }
     if (fieldText(d, 'address').isNotEmpty) info.add(fieldText(d, 'address'));
-    final detail = <String>[];
+    final detail = <String>[if (type == '交通/移动' && title != label) label];
     for (final entry in {
-      if (type == '交通/移动') ...{'mode': '', 'number': '', 'transfer': ''},
+      if (type == '交通/移动') ...{'number': '', 'transfer': ''},
       if (isTransport(type)) 'gate': type == '航班' ? '登机口' : '检票/登船口',
       if (['铁路', '长途汽车', '轮渡'].contains(type)) ...{
         'platform': '站台',
@@ -1096,10 +1010,10 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
         detail.add('${entry.value} ${fieldText(d, entry.key)}'.trim());
       }
     }
-    if (detail.isNotEmpty) info.add(detail.join(' · '));
     if (fieldText(d, 'duration').isNotEmpty) {
-      info.add('预计 ${durationText(fieldText(d, 'duration'))}');
+      detail.add('预计 ${durationText(fieldText(d, 'duration'))}');
     }
+    if (detail.isNotEmpty) info.add(detail.join(' · '));
     if (fieldText(d, 'reservationTime').isNotEmpty) {
       info.add(
         '预约 ${fieldText(d, 'reservationDate')} ${fieldText(d, 'reservationTime')}',
@@ -1109,11 +1023,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       info.add('预约信息：${f['reservation']}');
     }
     if (d['booking'] != '不适用') info.add(d['booking']);
-    final budgetText = itemBudgetText(
-      trip,
-      r,
-      whole: node.stay || node.end || d['endDay'] != d['day'],
-    );
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final compact = MediaQuery.sizeOf(context).width < 800;
@@ -1153,11 +1062,18 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           color: colors.primary,
                           size: 30,
                         )
+                      else if (node.time.isEmpty)
+                        Icon(
+                          activityIcon(kind, mode: fieldText(d, 'mode').trim()),
+                          color: colors.primary,
+                          size: compact ? 24 : 28,
+                          semanticLabel: '$label，时间待定',
+                        )
                       else
                         FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                            node.time.isEmpty ? '—' : node.time,
+                            node.time,
                             style: TextStyle(
                               fontSize: compact ? 16 : 20,
                               fontWeight: FontWeight.w700,
@@ -1180,7 +1096,7 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${node.prefix}${itemTitle(d)}',
+                        '${node.prefix}$title',
                         style: TextStyle(
                           fontSize: compact ? 17 : 20,
                           fontWeight: FontWeight.w700,
@@ -1189,8 +1105,12 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                               : null,
                         ),
                       ),
-                      if (type != '游览/活动' && !node.stay && type != itemTitle(d))
-                        Text(type, style: subtitle),
+                      if (kind != ActivityKind.visit &&
+                          !node.stay &&
+                          label != title &&
+                          type != '交通/移动' &&
+                          kind != ActivityKind.rental)
+                        Text(label, style: subtitle),
                       for (final line in info.where((s) => s.isNotEmpty))
                         Text(line, style: subtitle),
                       if (type == '住宿' &&
@@ -1199,8 +1119,6 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
                           '预订平台：${fieldText(d, 'bookingPlatform')}',
                           style: subtitle,
                         ),
-                      if (budgetText.isNotEmpty)
-                        Text(budgetText, style: subtitle),
                       PlaceLinks(
                         store: store,
                         node: node,
@@ -1499,6 +1417,79 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
       builder: (context, size) {
         final wide = expandedMap ? mapLayoutWide! : size.maxWidth >= 1100;
         final sidebar = size.maxWidth >= 800;
+        final tools = <Widget>[
+          if (size.maxWidth >= 1000)
+            Tooltip(
+              message: widget.sync.status,
+              child: TextButton.icon(
+                onPressed: () => showSyncDialog(context, widget.sync),
+                icon: const Icon(Icons.sync),
+                label: const Text('设备同步'),
+              ),
+            ),
+          if (size.maxWidth >= 800 && size.maxWidth < 1000)
+            IconButton(
+              tooltip: '设备同步',
+              onPressed: () => showSyncDialog(context, widget.sync),
+              icon: const Icon(Icons.sync),
+            ),
+          if (size.maxWidth >= 600)
+            IconButton(
+              tooltip: '关于 / 检查更新',
+              onPressed: about,
+              icon: const Icon(Icons.info_outline),
+            ),
+          if (Theme.of(context).platform == TargetPlatform.android &&
+              MapShareInbox.instance.value != null)
+            IconButton(
+              tooltip: '收到地图分享 · 确认绑定目标',
+              onPressed: sharedTarget,
+              icon: const Icon(Icons.mark_email_unread),
+            ),
+          PopupMenuButton<String>(
+            tooltip: '更多设置',
+            onSelected: (v) async {
+              if (v == 'sync') {
+                showSyncDialog(context, widget.sync);
+                return;
+              }
+              if (v == 'share') {
+                await sharedTarget();
+                return;
+              }
+              if (v == 'about') {
+                await about();
+                return;
+              }
+              if (v == 'appearance') {
+                await appearance();
+                return;
+              }
+              if (!await leaveEditor() || !context.mounted) return;
+              setState(() => editing = false);
+              switch (v) {
+                case 'all':
+                  await backup(null);
+                case 'import':
+                  await importBackup();
+              }
+            },
+            itemBuilder: (c) => [
+              if (!sidebar)
+                const PopupMenuItem(value: 'sync', child: Text('设备同步')),
+              if (Theme.of(context).platform == TargetPlatform.android)
+                const PopupMenuItem(
+                  value: 'share',
+                  child: Text('粘贴地图链接 / 选择绑定目标'),
+                ),
+              if (size.maxWidth < 600)
+                const PopupMenuItem(value: 'about', child: Text('关于 / 检查更新')),
+              const PopupMenuItem(value: 'appearance', child: Text('外观设置')),
+              const PopupMenuItem(value: 'all', child: Text('导出全部旅行')),
+              const PopupMenuItem(value: 'import', child: Text('导入备份副本')),
+            ],
+          ),
+        ];
         return PopScope(
           canPop: Theme.of(context).platform != TargetPlatform.android,
           onPopInvokedWithResult: (didPop, _) async {
@@ -1518,99 +1509,35 @@ class _HomeState extends State<Home> with WidgetsBindingObserver {
             appBar: AppBar(
               toolbarHeight: sidebar ? 70 : 56,
               automaticallyImplyLeading: false,
-              titleSpacing: sidebar ? 22 : 12,
-              title: brand(trip, size.maxWidth),
+              titleSpacing: sidebar ? 0 : 12,
+              title: sidebar
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        children: [
+                          Expanded(child: brand(trip, size.maxWidth)),
+                          if (trip != null && !expandedMap)
+                            desktopTabs(size.maxWidth),
+                          Expanded(
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: tools,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : brand(trip, size.maxWidth),
               shape: Border(
                 bottom: BorderSide(
                   color: Theme.of(context).colorScheme.outlineVariant,
                 ),
               ),
-              actions: [
-                if (sidebar && trip != null && !expandedMap)
-                  desktopTabs(trip, size.maxWidth),
-                if (size.maxWidth >= 1150) const SizedBox(width: 38),
-                if (size.maxWidth >= 1000)
-                  Tooltip(
-                    message: widget.sync.status,
-                    child: TextButton.icon(
-                      onPressed: () => showSyncDialog(context, widget.sync),
-                      icon: const Icon(Icons.sync),
-                      label: const Text('设备同步'),
-                    ),
-                  ),
-                if (size.maxWidth >= 800 && size.maxWidth < 1000)
-                  IconButton(
-                    tooltip: '设备同步',
-                    onPressed: () => showSyncDialog(context, widget.sync),
-                    icon: const Icon(Icons.sync),
-                  ),
-                if (size.maxWidth >= 600)
-                  IconButton(
-                    tooltip: '关于 / 检查更新',
-                    onPressed: about,
-                    icon: const Icon(Icons.info_outline),
-                  ),
-                if (Theme.of(context).platform == TargetPlatform.android &&
-                    MapShareInbox.instance.value != null)
-                  IconButton(
-                    tooltip: '收到地图分享 · 确认绑定目标',
-                    onPressed: sharedTarget,
-                    icon: const Icon(Icons.mark_email_unread),
-                  ),
-                PopupMenuButton<String>(
-                  tooltip: '更多设置',
-                  onSelected: (v) async {
-                    if (v == 'sync') {
-                      showSyncDialog(context, widget.sync);
-                      return;
-                    }
-                    if (v == 'share') {
-                      await sharedTarget();
-                      return;
-                    }
-                    if (v == 'about') {
-                      await about();
-                      return;
-                    }
-                    if (v == 'appearance') {
-                      await appearance();
-                      return;
-                    }
-                    if (!await leaveEditor() || !context.mounted) return;
-                    setState(() => editing = false);
-                    switch (v) {
-                      case 'all':
-                        await backup(null);
-                      case 'import':
-                        await importBackup();
-                    }
-                  },
-                  itemBuilder: (c) => [
-                    if (!sidebar)
-                      const PopupMenuItem(value: 'sync', child: Text('设备同步')),
-                    if (Theme.of(context).platform == TargetPlatform.android)
-                      const PopupMenuItem(
-                        value: 'share',
-                        child: Text('粘贴地图链接 / 选择绑定目标'),
-                      ),
-                    if (size.maxWidth < 600)
-                      const PopupMenuItem(
-                        value: 'about',
-                        child: Text('关于 / 检查更新'),
-                      ),
-                    const PopupMenuItem(
-                      value: 'appearance',
-                      child: Text('外观设置'),
-                    ),
-                    const PopupMenuItem(value: 'all', child: Text('导出全部旅行')),
-                    const PopupMenuItem(value: 'import', child: Text('导入备份副本')),
-                  ],
-                ),
-              ],
+              actions: sidebar ? const [] : tools,
             ),
             drawer: Drawer(child: SafeArea(child: navigation(trip))),
             bottomNavigationBar: !sidebar && trip != null && !expandedMap
-                ? sections(trip)
+                ? sections()
                 : null,
             body: Stack(
               fit: StackFit.expand,

@@ -132,7 +132,7 @@ String overviewItemDetail(Record trip, PlanNode n) {
   final d = n.item.data;
   return [
     if (n.time.isNotEmpty) n.time,
-    itemType(d),
+    activityLabel(d),
     if (fieldText(d, 'number').isNotEmpty) fieldText(d, 'number'),
     if (!n.end && isTransport(d['type']) && fieldText(d, 'endTime').isNotEmpty)
       '到达/结束 ${fieldText(d, 'endTime')}',
@@ -266,6 +266,11 @@ class TripOverview extends StatelessWidget {
         Text(trip.data['name'], style: theme.textTheme.headlineSmall),
         const SizedBox(height: 6),
         Text(data.range, style: TextStyle(color: colors.onSurfaceVariant)),
+        heading('预计预算 · 原币种'),
+        Text('未估算费用 ${data.unknownCosts} 笔 · ${data.noBudgetItems} 条行程未填写预算'),
+        if (currenciesPresent.isEmpty) const ListTile(title: Text('暂无预算条目')),
+        for (final currency in currenciesPresent)
+          budgetCurrency(context, data, currency),
         const SizedBox(height: 18),
         Container(
           decoration: BoxDecoration(
@@ -333,12 +338,6 @@ class TripOverview extends StatelessWidget {
           const Text('未纳入日期顺序，预算仍计入总计'),
           for (final n in summary[0]!) item(n),
         ],
-        heading('预计预算 · 原币种'),
-
-        Text('未估算费用 ${data.unknownCosts} 笔 · ${data.noBudgetItems} 条行程未填写预算'),
-        if (currenciesPresent.isEmpty) const ListTile(title: Text('暂无预算条目')),
-        for (final currency in currenciesPresent)
-          budgetCurrency(context, data, currency),
         const SizedBox(height: 24),
       ],
     );

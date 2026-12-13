@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz;
+import 'package:howdoi/activity_picker.dart';
 import 'package:howdoi/editors.dart';
 import 'package:howdoi/model.dart';
 import 'package:howdoi/maps.dart';
@@ -126,13 +127,22 @@ void main() {
       final trip = a.save('trip', tripData());
       final hotel = a.save('item', itemData(trip.id, 'H', type: '住宿'));
       a.save('item', itemData(trip.id, 'F', type: '航班'));
-      expect(a.frequentTypes(trip.id).take(2), ['住宿', '航班']);
+      expect(a.activityChoices(trip.id).ranked.map((k) => k.type).take(2), [
+        '住宿',
+        '航班',
+      ]);
       a.save('item', itemData(trip.id, 'F2', type: '航班'));
-      expect(a.frequentTypes(trip.id).first, '航班');
+      expect(a.activityChoices(trip.id).ranked.map((k) => k.type).first, '航班');
       b.merge(decodeRecords(a.export(sync: true), format: 'howdoi-sync'));
-      expect(b.frequentTypes(trip.id), a.frequentTypes(trip.id));
+      expect(
+        b.activityChoices(trip.id).ranked.map((k) => k.type),
+        a.activityChoices(trip.id).ranked.map((k) => k.type),
+      );
       a.remove(hotel);
-      expect(a.frequentTypes(trip.id).take(2), ['航班', '游览/活动']);
+      expect(a.activityChoices(trip.id).ranked.map((k) => k.type).take(2), [
+        '航班',
+        '游览/活动',
+      ]);
     },
   );
   for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
@@ -378,36 +388,20 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(find.byTooltip('选择活动类型'));
         await t.pumpAndSettle();
-        final order = t
-            .widgetList<PopupMenuItem<String>>(
-              find.byType(PopupMenuItem<String>),
-            )
-            .map((w) => w.value)
-            .toList();
+        List<String> options() => t
+            .widget<ActivityPicker>(find.byType(ActivityPicker))
+            .choices
+            .groups;
+        final order = [...options()];
         s.save('item', itemData(trip.id, 'flight', type: '航班'));
         await t.pump();
-        expect(
-          t
-              .widgetList<PopupMenuItem<String>>(
-                find.byType(PopupMenuItem<String>),
-              )
-              .map((w) => w.value),
-          order,
-        );
-        await t.tap(find.text('游览/活动').last);
+        expect(options(), order);
+        await t.tap(find.byKey(const ValueKey('kind:游览')));
         await t.pumpAndSettle();
         await t.tap(find.byTooltip('选择活动类型'));
         await t.pumpAndSettle();
-        expect(
-          t
-              .widgetList<PopupMenuItem<String>>(
-                find.byType(PopupMenuItem<String>),
-              )
-              .first
-              .value,
-          '航班',
-        );
-        await t.tap(find.text('游览/活动').last);
+        expect(options().first, '交通');
+        await t.tap(find.byKey(const ValueKey('kind:游览')));
         await t.pumpAndSettle();
         await reach(t, find.text('预计预算'));
         await t.tap(find.text('预计预算'));

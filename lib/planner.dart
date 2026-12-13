@@ -5,19 +5,92 @@ String itemType(Map<String, dynamic> d) => switch (d['type']) {
   '市内交通' || '自驾' || '出租车' => '交通/移动',
   _ => d['type'] as String,
 };
-const editorTypes = [
-  '游览/活动',
-  '餐饮',
-  '购物',
-  '其他',
-  '住宿',
-  '航班',
-  '铁路',
-  '交通/移动',
-  '长途汽车',
-  '轮渡',
-  '租车',
-];
+
+// UI choices map to existing protocol-7 types and fields.mode. Never rewrite
+// an old record just to display it under the current taxonomy.
+enum ActivityKind {
+  visit('游览', '游览/活动'),
+  food('餐饮'),
+  shopping('购物'),
+  other('其他'),
+  stay('住宿'),
+  drive('驾车', '交通/移动'),
+  transit('公共交通', '交通/移动'),
+  train('铁路'),
+  flight('航班'),
+  ferry('轮渡'),
+  coach('长途汽车'),
+  walk('步行', '交通/移动'),
+  cycle('骑行', '交通/移动'),
+  taxi('打车', '交通/移动'),
+  rental('租车'),
+  transfer('其他交通', '交通/移动');
+
+  const ActivityKind(this.label, [String? type]) : type = type ?? label;
+  final String label;
+  final String type;
+  String get mode => type == '交通/移动' && this != transfer ? label : '';
+  String get group => isTransport(type) ? '交通' : label;
+
+  static ActivityKind of(Map<String, dynamic> data) {
+    final type = itemType(data);
+    if (type != '交通/移动') {
+      return values.firstWhere((k) => k.type == type, orElse: () => other);
+    }
+    final raw = fieldText(data, 'mode').trim();
+    return switch (raw.isEmpty ? data['type'] : raw) {
+      '自驾' || '驾车' || '开车' => drive,
+      '公共交通' ||
+      '市内交通' ||
+      '公交' ||
+      '公交车' ||
+      '巴士' ||
+      '地铁' ||
+      '轻轨' ||
+      '电车' => transit,
+      '出租车' || '打车' || '网约车' => taxi,
+      '步行' || '徒步' => walk,
+      '骑行' || '自行车' => cycle,
+      _ => transfer,
+    };
+  }
+}
+
+String activityLabel(Map<String, dynamic> data) {
+  final kind = ActivityKind.of(data);
+  if (kind == ActivityKind.transfer || kind == ActivityKind.transit) {
+    final mode = fieldText(data, 'mode').trim();
+    if (mode.isNotEmpty) return mode;
+  }
+  return kind.label;
+}
+
+// Snapshot order when opening the picker so an incoming sync cannot move a
+// target under the pointer. Count a rental, flight or stay once, not per day.
+class ActivityChoices {
+  final ranked = [...ActivityKind.values];
+  final groups = ['游览', '交通', '住宿', '餐饮', '购物', '其他'];
+  ActivityChoices(Iterable<Record> items) {
+    final counts = <ActivityKind, int>{};
+    final totals = <String, int>{};
+    for (final r in items) {
+      final kind = ActivityKind.of(r.data);
+      counts[kind] = (counts[kind] ?? 0) + 1;
+      totals[kind.group] = (totals[kind.group] ?? 0) + 1;
+    }
+    void rank<T>(List<T> list, Map<T, int> frequency) {
+      final fixed = [...list];
+      list.sort((a, b) {
+        final n = (frequency[b] ?? 0).compareTo(frequency[a] ?? 0);
+        return n != 0 ? n : fixed.indexOf(a).compareTo(fixed.indexOf(b));
+      });
+    }
+
+    rank(ranked, counts);
+    rank(groups, totals);
+  }
+}
+
 bool isTransport(String type) => [
   '航班',
   '铁路',
@@ -43,7 +116,7 @@ String itemTitle(Map<String, dynamic> d) {
   if ((d['name'] as String).trim().isNotEmpty) return d['name'];
   return fieldText(d, 'number').isNotEmpty
       ? fieldText(d, 'number')
-      : itemType(d);
+      : activityLabel(d);
 }
 
 String itemDate(Record trip, Map<String, dynamic> d, bool end) {

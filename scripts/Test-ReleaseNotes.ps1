@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $fixture = Join-Path $root ('work/release-docs-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path "$fixture/scripts" -Force | Out-Null

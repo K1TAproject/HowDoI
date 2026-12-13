@@ -203,9 +203,14 @@ void main() {
       );
       await t.pumpWidget(page());
       await t.pumpAndSettle();
+      await t.tap(find.text('EUR 25.00'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('交通 · EUR 25.00'), findsOneWidget);
       await t.drag(find.byType(ListView).first, const Offset(0, -900));
       await t.pumpAndSettle();
-      await t.scrollUntilVisible(find.text('EUR 25.00'), 300);
+      await t.scrollUntilVisible(find.text('EUR 25.00'), -300);
+      await t.pumpAndSettle();
+      expect(find.textContaining('交通 · EUR 25.00'), findsOneWidget);
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());

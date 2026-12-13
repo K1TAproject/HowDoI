@@ -262,6 +262,16 @@ void main() {
       await t.pumpAndSettle();
       for (final slot in ['origin', 'destination']) {
         final button = slot == 'origin' ? '绑定起点' : '绑定终点';
+        await t.scrollUntilVisible(
+          find.text(button),
+          160,
+          scrollable: find
+              .descendant(
+                of: find.byType(ItemEditor),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
         await Scrollable.ensureVisible(
           t.element(find.text(button)),
           alignment: 0.4,

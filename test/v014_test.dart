@@ -102,9 +102,9 @@ void main() {
         store.addDay(trip);
         await t.pumpWidget(HowDoI(store: store, sync: sync));
         await t.pumpAndSettle();
-      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('行程'));
-      await t.pumpAndSettle();
+        // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+        await t.tap(find.text('行程'));
+        await t.pumpAndSettle();
         await t.tap(find.byTooltip('切换旅行'));
         await t.pumpAndSettle();
         final create = find.widgetWithText(OutlinedButton, '创建旅行');
@@ -114,7 +114,7 @@ void main() {
         Navigator.of(t.element(find.byType(Drawer))).pop();
         await t.pumpAndSettle();
         Future<void> remove(int day) async {
-          if(width<800){
+          if (width < 800) {
             await t.tap(find.byTooltip('切换旅行'));
             await t.pumpAndSettle();
           }
@@ -189,13 +189,15 @@ void main() {
       expect(store.get(trip.id)!.data['base'], 'JPY');
       expect(store.get(trip.id)!.data['rates'], trip.data['rates']);
       expect(store.get(item.id)!.toJson(), item.toJson());
-      await t.tap(find.byTooltip('预算'));
+      await t.tap(find.text('总览'));
       await t.pumpAndSettle();
-      expect(find.text('预计预算'), findsOneWidget);
-      expect(find.text('100.00'), findsNWidgets(2));
+      expect(find.text('预计预算 · 原币种'), findsOneWidget);
+      await t.tap(find.text('EUR 100.00'));
+      await t.pumpAndSettle();
+      expect(find.text('交通 · EUR 100.00 · 100.0%'), findsOneWidget);
       expect(find.textContaining('折算'), findsNothing);
       expect(find.text('JPY'), findsNothing);
-      await t.tap(find.text('关闭'));
+      await t.tap(find.text('行程'));
       await t.pumpAndSettle();
       await t.tap(find.text('旧费用'));
       await t.pumpAndSettle();

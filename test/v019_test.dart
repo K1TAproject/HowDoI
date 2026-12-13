@@ -62,15 +62,15 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
-        void type(String v) => t
-            .widget<PopupMenuButton<String>>(
-              find.byWidgetPredicate(
-                (w) => w is PopupMenuButton<String> && w.tooltip == '选择活动类型',
-              ),
-            )
-            .onSelected!(v);
+        Future<void> type(String label) async {
+          await t.tap(find.byTooltip('选择活动类型'));
+          await t.pumpAndSettle();
+          await t.tap(find.byKey(ValueKey('kind:$label')));
+          await t.pumpAndSettle();
+        }
+
         expect(key.currentState!.costRows.single['category'], '交通');
-        type('餐饮');
+        await type('餐饮');
         await t.pumpAndSettle();
         expect(key.currentState!.costRows.single['category'], '餐饮');
         await reach(t, find.text('预计预算'));
@@ -84,11 +84,6 @@ void main() {
         final cat = find.widgetWithText(DropdownButtonFormField<dynamic>, '分类');
         t.widget<DropdownButtonFormField<dynamic>>(cat).onChanged!('购物');
         await t.pumpAndSettle();
-        // The selector can be outside the current viewport; its callback is the same saved-draft action.
-        final selector = find.byWidgetPredicate(
-          (w) => w is PopupMenuButton<String> && w.tooltip == '选择活动类型',
-          skipOffstage: false,
-        );
         final scroll = t
             .state<ScrollableState>(
               find
@@ -101,7 +96,7 @@ void main() {
             .position;
         scroll.jumpTo(0);
         await t.pumpAndSettle();
-        t.widget<PopupMenuButton<String>>(selector).onSelected!('住宿');
+        await type('住宿');
         await t.pumpAndSettle();
         expect(key.currentState!.costRows.single['category'], '购物');
         expect(key.currentState!.value()['costs'], isEmpty);
@@ -122,7 +117,7 @@ void main() {
         expect(key.currentState!.value()['costs'].single['amount'], '');
         scroll.jumpTo(0);
         await t.pumpAndSettle();
-        type('游览/活动');
+        await type('游览');
         await t.pumpAndSettle();
         expect(key.currentState!.costRows.last['category'], '住宿');
         expect(key.currentState!.costRows.first['category'], '购物');
@@ -205,9 +200,9 @@ void main() {
         final sync = SyncService(s, host: true);
         await t.pumpWidget(HowDoI(store: s, sync: sync));
         await t.pumpAndSettle();
-      // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
-      await t.tap(find.text('行程'));
-      await t.pumpAndSettle();
+        // These scenarios exercise the daily page; startup now defaults to overview outside a trip.
+        await t.tap(find.text('行程'));
+        await t.pumpAndSettle();
         expect(find.text('预订平台：Agoda'), findsOneWidget);
         expect(s.items(trip.id), hasLength(1));
         await t.pumpWidget(const SizedBox());

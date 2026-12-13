@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:howdoi/store.dart';
 import 'package:howdoi/model.dart';
+import 'package:howdoi/activity_picker.dart';
 import 'package:howdoi/editors.dart';
 import 'package:howdoi/overview.dart';
 import 'core_test.dart' show tripData, itemData;
@@ -36,8 +37,11 @@ void main() {
       });
       s.save('item', itemData(b.id, '1', type: '餐饮'));
       s.save('item', itemData(b.id, '2', type: '餐饮'));
-      expect(s.frequentTypes(a.id).take(2), ['住宿', '航班']);
-      expect(s.frequentTypes(b.id).first, '餐饮');
+      expect(s.activityChoices(a.id).ranked.map((k) => k.type).take(2), [
+        '住宿',
+        '航班',
+      ]);
+      expect(s.activityChoices(b.id).ranked.map((k) => k.type).first, '餐饮');
       final revisit = s.save('item', itemData(a.id, '酒店', type: '住宿', day: 7));
       final data = TripOverviewData(s, a), before = s.export();
       final summary = data.summaryByDay.values.expand((n) => n).toList();
@@ -47,13 +51,19 @@ void main() {
       expect(overviewItemDetail(a, summary[0]), contains('第 2 天'));
       s.remove(hotel);
       s.remove(revisit);
-      expect(s.frequentTypes(a.id).first, '航班');
+      expect(s.activityChoices(a.id).ranked.map((k) => k.type).first, '航班');
       s.save('item', {...flight.data, 'type': '餐饮'}, id: flight.id);
-      expect(s.frequentTypes(a.id).first, '餐饮');
+      expect(s.activityChoices(a.id).ranked.map((k) => k.type).first, '餐饮');
       peer.merge(decodeRecords(s.export(sync: true), format: 'howdoi-sync'));
-      expect(peer.frequentTypes(a.id), s.frequentTypes(a.id));
+      expect(
+        peer.activityChoices(a.id).ranked.map((k) => k.type),
+        s.activityChoices(a.id).ranked.map((k) => k.type),
+      );
       final empty = s.save('trip', tripData());
-      expect(s.frequentTypes(empty.id).first, '游览/活动');
+      expect(
+        s.activityChoices(empty.id).ranked.map((k) => k.type).first,
+        '游览/活动',
+      );
     },
   );
   for (final platform in [TargetPlatform.windows, TargetPlatform.android]) {
@@ -82,11 +92,9 @@ void main() {
         await t.tap(find.byTooltip('选择活动类型'));
         await t.pumpAndSettle();
         List<String> options() => t
-            .widgetList<PopupMenuItem<String>>(
-              find.byType(PopupMenuItem<String>),
-            )
-            .map((w) => w.value!)
-            .toList();
+            .widget<ActivityPicker>(find.byType(ActivityPicker))
+            .choices
+            .groups;
         final initial = options();
         expect(initial.first, '住宿');
         remote.merge(
@@ -106,7 +114,7 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(find.byTooltip('选择活动类型'));
         await t.pumpAndSettle();
-        expect(options().first, '铁路');
+        expect(options().first, '交通');
         await t.tap(find.text('住宿').last);
         await t.pumpAndSettle();
         final before = s.export();
